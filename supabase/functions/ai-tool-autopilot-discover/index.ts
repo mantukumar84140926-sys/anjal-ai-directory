@@ -74,11 +74,12 @@ function inferCategory(text: string): string {
 }
 
 async function readGitHubProjects(): Promise<Candidate[]> {
-  const since = new Date(Date.now() - 21 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const queries = [
-    `AI created:>=${since} stars:>2`,
-    `LLM created:>=${since} stars:>2`,
-    `generative AI created:>=${since} stars:>2`,
+    `"AI tool" created:>=${since} stars:>=1`,
+    `"AI agent" created:>=${since} stars:>=1`,
+    `LLM created:>=${since} stars:>=1`,
+    `generative AI created:>=${since} stars:>=1`,
   ];
   const found = new Map<string, {
     name?: string; description?: string | null; html_url?: string;
