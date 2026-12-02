@@ -75,22 +75,37 @@ function inferCategory(text: string): string {
 
 async function readGitHubProjects(): Promise<Candidate[]> {
   const since = new Date(Date.now() - 21 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const query = encodeURIComponent(`AI tool created:>=${since} stars:>2`);
-  const res = await fetch(`https://api.github.com/search/repositories?q=${query}&sort=stars&order=desc&per_page=30`, {
-    headers: { Accept: "application/vnd.github+json", "User-Agent": "AnjalAI-DirectoryBot/1.0" },
-    signal: AbortSignal.timeout(12000),
-  });
-  if (!res.ok) throw new Error(`GitHub discovery: HTTP ${res.status}`);
-  const payload = await res.json() as { items?: Array<{ name?: string; description?: string | null; html_url?: string; homepage?: string | null; archived?: boolean; fork?: boolean; topics?: string[] }> };
-  return (payload.items || []).flatMap((repo) => {
+  const queries = [
+    `AI created:>=${since} stars:>2`,
+    `LLM created:>=${since} stars:>2`,
+    `generative AI created:>=${since} stars:>2`,
+  ];
+  const found = new Map<string, {
+    name?: string; description?: string | null; html_url?: string;
+    homepage?: string | null; archived?: boolean; fork?: boolean; topics?: string[];
+  }>();
+  for (const query of queries) {
+    const res = await fetch(`https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&sort=stars&order=desc&per_page=30`, {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "AnjalAI-DirectoryBot/1.0" },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) throw new Error(`GitHub discovery: HTTP ${res.status}`);
+    const payload = await res.json() as { items?: Array<{
+      name?: string; description?: string | null; html_url?: string;
+      homepage?: string | null; archived?: boolean; fork?: boolean; topics?: string[];
+    }> };
+    for (const item of payload.items || []) found.set(String(item.html_url || item.name), item);
+  }
+  return [...found.values()].flatMap((repo) => {
     const homepage = safeUrl(repo.homepage || "");
     const description = String(repo.description || "").trim();
     if (!homepage || repo.archived || repo.fork || !repo.name || description.length < 35) return [];
-    if (/github\\.com$/i.test(homepage.hostname) || /social|discord|twitter|linkedin/i.test(homepage.hostname)) return [];
-    const relevance = /\\b(ai|artificial intelligence|machine learning|llm|agent|generative|diffusion|neural)\\b/i.test(`${repo.name} ${description} ${(repo.topics || []).join(" ")}`);
+    if (/github\.com$/i.test(homepage.hostname) || /social|discord|twitter|linkedin/i.test(homepage.hostname)) return [];
+    const relevance = /\b(ai|artificial intelligence|machine learning|llm|agent|generative|diffusion|neural)\b/i
+      .test(`${repo.name} ${description} ${(repo.topics || []).join(" ")}`);
     if (!relevance) return [];
     return [{
-      title: repo.name.replace(/[-_]+/g, " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase()).slice(0, 100),
+      title: repo.name.replace(/[-_]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()).slice(0, 100),
       url: homepage.toString(),
       articleUrl: repo.html_url || homepage.toString(),
       description: description.slice(0, 1200),
@@ -99,7 +114,6 @@ async function readGitHubProjects(): Promise<Candidate[]> {
     }];
   });
 }
-
 async function readFeed(source: FeedSource): Promise<Candidate[]> {
   const res = await fetch(source.url, {
     headers: { "User-Agent": "AnjalAI-DirectoryBot/1.0 (+https://anjal-ai-directory.vercel.app)" },
