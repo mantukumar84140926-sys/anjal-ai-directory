@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "supabase/functions/ai-tool-autopilot-discover/**"
+      - "supabase/functions/ai-tool-autopilot-verify/**"
       - ".github/workflows/ai-tool-autopilot-check.yml"
   push:
     branches:
