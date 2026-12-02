@@ -32,7 +32,7 @@ export default function ToolDetail() {
       .sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name))
       .slice(0, 8)
       .map(x => x.tool);
-  }, [tool]);
+  }, [tool, tools]);
 
   if (!tool && loading) return <div className="mx-auto max-w-5xl px-4 py-20"><p className="text-slate">Loading AI tool details…</p></div>;
   if (!tool) return <div className="mx-auto max-w-5xl px-4 py-20"><SEO title="AI tool not found — Anjal AI" description="The requested AI tool listing was not found." noindex/><h1 className="text-3xl font-semibold">Tool not found</h1><Link to="/" className="mt-4 inline-block text-teal">Back to AI tools directory</Link></div>;
