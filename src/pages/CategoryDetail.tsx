@@ -16,7 +16,7 @@ export default function CategoryDetail() {
   const matches = useMemo(() => {
     if (!category) return [];
     return tools.filter(t => t.categories.includes(category.slug));
-  }, [category]);
+  }, [category, tools]);
 
   if (!category) {
     return <main className="mx-auto max-w-5xl px-4 py-20"><SEO title="AI category not found — Anjal AI" description="The requested AI tools category was not found." noindex /><h1 className="text-3xl font-semibold">Category not found</h1><Link to="/" className="mt-4 inline-block text-teal">Back to AI tools</Link></main>;
