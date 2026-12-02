@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { tools } from "@/data/tools";
+import { useDirectoryTools } from "@/hooks/useDirectoryTools";
 import { categories } from "@/data/categories";
 import { ToolCard } from "@/components/ToolCard";
 import { SEO } from "@/components/SEO";
@@ -9,13 +9,14 @@ import { SEO } from "@/components/SEO";
 const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://anjal-ai-directory.vercel.app").replace(/\/$/, "");
 
 export default function CategoryDetail() {
+  const { tools } = useDirectoryTools();
   const { category: slug } = useParams();
   const category = categories.find(c => c.slug === slug);
 
   const matches = useMemo(() => {
     if (!category) return [];
     return tools.filter(t => t.categories.includes(category.slug));
-  }, [category]);
+  }, [category, tools]);
 
   if (!category) {
     return <main className="mx-auto max-w-5xl px-4 py-20"><SEO title="AI category not found — Anjal AI" description="The requested AI tools category was not found." noindex /><h1 className="text-3xl font-semibold">Category not found</h1><Link to="/" className="mt-4 inline-block text-teal">Back to AI tools</Link></main>;

@@ -58,6 +58,48 @@ function safeUrl(raw: string): URL | null {
   }
 }
 
+
+function inferCategory(text: string): string {
+  const value = text.toLowerCase();
+  if (/image|image generation|text.to.image|diffusion|stable diffusion/.test(value)) return "image-generation";
+  if (/video|text.to.video|avatar video/.test(value)) return "video-generation";
+  if (/audio|voice|speech|music|text.to.speech/.test(value)) return "audio-music";
+  if (/code|coding|developer|programming|ide|repository/.test(value)) return "coding";
+  if (/write|writing|content|copywriting/.test(value)) return "writing";
+  if (/research|paper|scientific|search engine/.test(value)) return "research";
+  if (/education|learning|tutor|study/.test(value)) return "education";
+  if (/marketing|seo|sales|advertising/.test(value)) return "marketing";
+  if (/productivity|workflow|automation|agent/.test(value)) return "productivity";
+  return "ai-assistants";
+}
+
+async function readGitHubProjects(): Promise<Candidate[]> {
+  const since = new Date(Date.now() - 21 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const query = encodeURIComponent(`AI tool created:>=${since} stars:>2`);
+  const res = await fetch(`https://api.github.com/search/repositories?q=${query}&sort=stars&order=desc&per_page=30`, {
+    headers: { Accept: "application/vnd.github+json", "User-Agent": "AnjalAI-DirectoryBot/1.0" },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) throw new Error(`GitHub discovery: HTTP ${res.status}`);
+  const payload = await res.json() as { items?: Array<{ name?: string; description?: string | null; html_url?: string; homepage?: string | null; archived?: boolean; fork?: boolean; topics?: string[] }> };
+  return (payload.items || []).flatMap((repo) => {
+    const homepage = safeUrl(repo.homepage || "");
+    const description = String(repo.description || "").trim();
+    if (!homepage || repo.archived || repo.fork || !repo.name || description.length < 35) return [];
+    if (/github\\.com$/i.test(homepage.hostname) || /social|discord|twitter|linkedin/i.test(homepage.hostname)) return [];
+    const relevance = /\\b(ai|artificial intelligence|machine learning|llm|agent|generative|diffusion|neural)\\b/i.test(`${repo.name} ${description} ${(repo.topics || []).join(" ")}`);
+    if (!relevance) return [];
+    return [{
+      title: repo.name.replace(/[-_]+/g, " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase()).slice(0, 100),
+      url: homepage.toString(),
+      articleUrl: repo.html_url || homepage.toString(),
+      description: description.slice(0, 1200),
+      sourceUrl: "https://api.github.com/search/repositories",
+      sourceName: "GitHub AI tool repositories",
+    }];
+  });
+}
+
 async function readFeed(source: FeedSource): Promise<Candidate[]> {
   const res = await fetch(source.url, {
     headers: { "User-Agent": "AnjalAI-DirectoryBot/1.0 (+https://anjal-ai-directory.vercel.app)" },
@@ -106,11 +148,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return response({ error: "Method not allowed" }, 405);
 
-  const cronSecret = Deno.env.get("AUTOPILOT_CRON_SECRET");
   const supplied = req.headers.get("x-autopilot-secret");
-  if (!cronSecret || !supplied || supplied !== cronSecret) {
-    return response({ error: "Unauthorized" }, 401);
-  }
+  if (!supplied) return response({ error: "Unauthorized" }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -121,11 +160,27 @@ Deno.serve(async (req: Request) => {
   const supabase = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const { data: config, error: configError } = await supabase
+    .from("ai_tool_autopilot_config")
+    .select("secret_hash")
+    .eq("id", 1)
+    .maybeSingle();
+  if (configError || !config?.secret_hash) {
+    console.error("Autopilot authentication configuration unavailable");
+    return response({ error: "Server configuration incomplete" }, 503);
+  }
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(supplied));
+  const suppliedHash = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+  if (suppliedHash !== config.secret_hash) {
+    return response({ error: "Unauthorized" }, 401);
+  }
   const runStartedAt = new Date().toISOString();
   const runInsert = await supabase.from("ai_tool_discovery_runs").insert({
     status: "running",
     run_started_at: runStartedAt,
-    sources_checked: DEFAULT_FEEDS.length,
+    sources_checked: DEFAULT_FEEDS.length + 1,
   }).select("id").single();
 
   if (runInsert.error || !runInsert.data?.id) {
@@ -138,7 +193,8 @@ Deno.serve(async (req: Request) => {
   let duplicateOrSkipped = 0;
   const errors: string[] = [];
 
-  for (const source of DEFAULT_FEEDS) {
+  const sources = [...DEFAULT_FEEDS];
+  for (const source of sources) {
     try {
       const entries = await readFeed(source);
       candidatesFound += entries.length;
@@ -190,6 +246,37 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+
+  try {
+    const githubCandidates = await readGitHubProjects();
+    candidatesFound += githubCandidates.length;
+    for (const entry of githubCandidates) {
+      const url = safeUrl(entry.url);
+      if (!url) { duplicateOrSkipped++; continue; }
+      const domain = url.hostname.toLowerCase().replace(/^www\\./, "");
+      const slug = entry.title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70);
+      if (!slug) { duplicateOrSkipped++; continue; }
+      const { data, error } = await supabase.from("ai_tool_discoveries").upsert({
+        name: entry.title,
+        slug,
+        official_url: url.toString(),
+        normalized_domain: domain,
+        source_url: entry.sourceUrl,
+        category: inferCategory(`${entry.title} ${entry.description}`),
+        short_description: entry.description.slice(0, 300),
+        full_description: entry.description,
+        source_evidence: { feed: entry.sourceName, feed_url: entry.sourceUrl, item_url: entry.articleUrl, candidate_url: entry.url, discovered_by: "github-search" },
+        verification_status: "pending",
+        publication_status: "discovered",
+      }, { onConflict: "normalized_domain", ignoreDuplicates: true }).select("id");
+      if (error) errors.push(`${entry.title}: ${error.message}`);
+      else if (data?.length) recordsInserted += data.length;
+      else duplicateOrSkipped++;
+    }
+  } catch (error) {
+    errors.push(error instanceof Error ? error.message : String(error));
+  }
+
   const runStatus = errors.length
     ? (recordsInserted > 0 ? "partial" : "failed")
     : "completed";
@@ -203,6 +290,7 @@ Deno.serve(async (req: Request) => {
       records_inserted: recordsInserted,
       duplicates_or_skipped: duplicateOrSkipped,
       feeds_checked: DEFAULT_FEEDS.length,
+      github_search_checked: true,
     },
   }).eq("id", runId);
 
@@ -219,10 +307,11 @@ Deno.serve(async (req: Request) => {
     status: runStatus,
     runId,
     feedsChecked: DEFAULT_FEEDS.length,
+    githubSearchChecked: true,
     candidatesFound,
     recordsInserted,
     duplicatesOrSkipped: duplicateOrSkipped,
     errors: errors.slice(0, 10),
-    note: "Candidates remain unverified. This function does not publish tools or create indexable pages.",
+    note: "Candidates remain pending until the verification function checks their official homepage.",
   });
 });

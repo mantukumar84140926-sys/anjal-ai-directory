@@ -21,4 +21,6 @@ export interface Tool {
   dataSourceNote?: string;
   verificationScope?: string;
   lastVerified?: string;
+  seoTitle?: string;
+  seoDescription?: string;
 }

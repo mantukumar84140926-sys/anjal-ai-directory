@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { ArrowLeft, ExternalLink, ShieldCheck, Tag } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import { tools } from "@/data/tools";
+import { useDirectoryTools } from "@/hooks/useDirectoryTools";
 import { ToolLogo } from "@/components/ToolLogo";
 import { SEO } from "@/components/SEO";
 import { AdSense } from "@/components/AdSense";
@@ -11,6 +11,7 @@ import { toolProfiles } from "@/data/toolProfiles";
 const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://anjal-ai-directory.vercel.app").replace(/\/$/, "");
 
 export default function ToolDetail() {
+  const { tools, loading } = useDirectoryTools();
   const { slug } = useParams();
   const tool = tools.find(t => t.slug === slug);
 
@@ -31,8 +32,9 @@ export default function ToolDetail() {
       .sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name))
       .slice(0, 8)
       .map(x => x.tool);
-  }, [tool]);
+  }, [tool, tools]);
 
+  if (!tool && loading) return <div className="mx-auto max-w-5xl px-4 py-20"><p className="text-slate">Loading AI tool details…</p></div>;
   if (!tool) return <div className="mx-auto max-w-5xl px-4 py-20"><SEO title="AI tool not found — Anjal AI" description="The requested AI tool listing was not found." noindex/><h1 className="text-3xl font-semibold">Tool not found</h1><Link to="/" className="mt-4 inline-block text-teal">Back to AI tools directory</Link></div>;
 
   const profile = toolProfiles[tool.slug];
@@ -41,10 +43,10 @@ export default function ToolDetail() {
   const pricingLabel = tool.pricingType === "Unknown" ? "Not verified" : tool.pricingType;
   const rawTitle = `${tool.name} — ${category} AI Tool | Anjal AI`;
   const fallbackTitle = rawTitle.length <= 60 ? rawTitle : `${tool.name} — AI Tool | Anjal AI`;
-  const title = profile?.seoTitle || fallbackTitle;
+  const title = tool.seoTitle || profile?.seoTitle || fallbackTitle;
   const rawDescription = `${tool.name} is an AI ${category.toLowerCase()} tool listed in Anjal AI. Discover what it is, explore directory information, and visit the official website.`;
   const fallbackDescription = rawDescription.length <= 160 ? rawDescription : `${tool.name} is an AI ${category.toLowerCase()} tool in the Anjal AI directory. Explore its official website and listing information.`;
-  const description = profile?.seoDescription || fallbackDescription;
+  const description = tool.seoDescription || profile?.seoDescription || fallbackDescription;
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [

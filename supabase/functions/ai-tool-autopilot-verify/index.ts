@@ -5,160 +5,206 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-autopilot-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
-  status,
-  headers: { ...corsHeaders, "Content-Type": "application/json" },
+  status, headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
 
-/**
- * Syntax-only URL screening. Deliberately does not fetch candidate-controlled
- * URLs: doing so from a shared Edge Function creates an SSRF/DNS-rebinding
- * surface. A reachable homepage is not proof of ownership in any case.
- */
 function allowedHttpsUrl(raw: string): URL | null {
   try {
     const url = new URL(raw);
     const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-    if (url.protocol !== "https:" || url.username || url.password) return null;
-    if (url.port && url.port !== "443") return null;
-    if (!host || host === "localhost" || host.endsWith(".localhost") ||
-        host.endsWith(".local") || host.endsWith(".internal") ||
-        host.endsWith(".test") || host.endsWith(".invalid")) return null;
+    if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) return null;
+    if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+        host.endsWith(".internal") || host.endsWith(".test") || host.endsWith(".invalid")) return null;
     if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) return null;
+    if (/^(0|10|127|169\.254|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(host)) return null;
     return url;
-  } catch {
-    return null;
-  }
+  } catch { return null; }
 }
 
-function completenessScore(candidate: {
-  name: string;
-  official_url: string;
-  source_evidence: unknown;
-}, description: string): number {
-  let score = 0;
-  const name = String(candidate.name || "").trim();
-  const text = String(description || "").trim();
-  const evidence = candidate.source_evidence && typeof candidate.source_evidence === "object"
-    ? candidate.source_evidence as Record<string, unknown>
-    : {};
+function decodeHtml(value: string): string {
+  return value.replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+function meta(html: string, key: string): string {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const patterns = [
+    new RegExp(`<meta[^>]+(?:name|property)=["']${escaped}["'][^>]+content=["']([^"']+)["']`, "i"),
+    new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:name|property)=["']${escaped}["']`, "i"),
+  ];
+  for (const pattern of patterns) {
+    const match = html.match(pattern);
+    if (match?.[1]) return decodeHtml(match[1]);
+  }
+  return "";
+}
 
-  if (name.length >= 3 && name.length <= 100) score += 15;
-  if (/[a-z]/i.test(name) && !/^(new|latest|introducing|announcing)\b/i.test(name)) score += 5;
-  if (text.length >= 80) score += 10;
-  if (text.length >= 250) score += 10;
-  if (text.length >= 500) score += 5;
-  if (allowedHttpsUrl(candidate.official_url)) score += 20;
-  if (typeof evidence.item_url === "string" && allowedHttpsUrl(evidence.item_url)) score += 15;
-  if (typeof evidence.feed_url === "string" && allowedHttpsUrl(evidence.feed_url)) score += 10;
-  if (typeof evidence.feed === "string" && evidence.feed.trim().length > 2) score += 10;
-  return Math.min(100, score);
+function inferCategory(text: string): string {
+  const value = text.toLowerCase();
+  if (/image|diffusion|text.to.image/.test(value)) return "image-generation";
+  if (/video|avatar video/.test(value)) return "video-generation";
+  if (/audio|voice|speech|music/.test(value)) return "audio-music";
+  if (/code|coding|developer|programming|ide/.test(value)) return "coding";
+  if (/write|writing|content|copywriting/.test(value)) return "writing";
+  if (/research|paper|scientific|search engine/.test(value)) return "research";
+  if (/education|learning|tutor|study/.test(value)) return "education";
+  if (/marketing|seo|sales|advertising/.test(value)) return "marketing";
+  if (/productivity|workflow|automation|agent/.test(value)) return "productivity";
+  return "ai-assistants";
+}
+async function readHomepage(raw: string): Promise<{ title: string; description: string; finalUrl: string } | null> {
+  let url = allowedHttpsUrl(raw);
+  if (!url) return null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const response = await fetch(url, {
+      redirect: "manual",
+      headers: { "User-Agent": "AnjalAI-DirectoryBot/1.0 (+https://anjal-ai-directory.vercel.app)", Accept: "text/html,application/xhtml+xml" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get("location");
+      if (!location) return null;
+      const next = allowedHttpsUrl(new URL(location, url).toString());
+      if (!next || next.hostname.toLowerCase() !== url.hostname.toLowerCase()) return null;
+      url = next;
+      continue;
+    }
+    if (!response.ok) return null;
+    const type = response.headers.get("content-type") || "";
+    if (!/text\/html|application\/xhtml\+xml/i.test(type)) return null;
+    const length = Number(response.headers.get("content-length") || "0");
+    if (length > 700000) return null;
+    const reader = response.body?.getReader();
+    if (!reader) return null;
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    while (total < 700000) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const part = value.subarray(0, 700000 - total);
+      chunks.push(part); total += part.length;
+      if (part.length < value.length) break;
+    }
+    try { await reader.cancel(); } catch { /* response body already closed */ }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+    const html = new TextDecoder().decode(bytes);
+    const title = decodeHtml(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || meta(html, "og:title"));
+    const description = meta(html, "description") || meta(html, "og:description");
+    if (title.length < 4 || description.length < 45) return null;
+    return { title: title.slice(0, 180), description: description.slice(0, 500), finalUrl: url.toString() };
+  }
+  return null;
 }
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const supplied = req.headers.get("x-autopilot-secret");
+  if (!supplied) return json({ error: "Unauthorized" }, 401);
 
-  const expectedSecret = Deno.env.get("AUTOPILOT_CRON_SECRET");
-  const suppliedSecret = req.headers.get("x-autopilot-secret");
-  if (!expectedSecret || !suppliedSecret || suppliedSecret !== expectedSecret) {
-    return json({ error: "Unauthorized" }, 401);
-  }
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey) return json({ error: "Server configuration incomplete" }, 503);
+  const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: config, error: configError } = await supabase.from("ai_tool_autopilot_config")
+    .select("secret_hash").eq("id", 1).maybeSingle();
+  if (configError || !config?.secret_hash) return json({ error: "Server configuration incomplete" }, 503);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(supplied));
+  const suppliedHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  if (suppliedHash !== config.secret_hash) return json({ error: "Unauthorized" }, 401);
 
-  const url = Deno.env.get("SUPABASE_URL");
-  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !key) return json({ error: "Server configuration incomplete" }, 503);
-
-  const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const run = await supabase.from("ai_tool_discovery_runs").insert({
-    status: "running",
-    sources_checked: 0,
-  }).select("id").single();
+  const run = await supabase.from("ai_tool_discovery_runs").insert({ status: "running", sources_checked: 0 })
+    .select("id").single();
   if (run.error || !run.data?.id) return json({ error: "Could not create verification run log" }, 500);
-
   const pending = await supabase.from("ai_tool_discoveries")
-    .select("id,name,official_url,short_description,source_evidence")
-    .eq("verification_status", "pending")
-    .eq("publication_status", "discovered")
-    .order("discovered_at", { ascending: true })
-    .limit(20);
-
+    .select("id,name,slug,official_url,category,short_description,source_evidence")
+    .eq("verification_status", "pending").eq("publication_status", "discovered")
+    .order("discovered_at", { ascending: true }).limit(30);
   if (pending.error) {
-    await supabase.from("ai_tool_discovery_runs").update({
-      status: "failed",
-      run_finished_at: new Date().toISOString(),
-      error_summary: pending.error.message.slice(0, 4000),
-    }).eq("id", run.data.id);
+    await supabase.from("ai_tool_discovery_runs").update({ status: "failed", run_finished_at: new Date().toISOString(), error_summary: pending.error.message.slice(0, 4000) }).eq("id", run.data.id);
     return json({ error: "Could not load pending discoveries" }, 500);
   }
 
-  let rejected = 0;
-  let needsReview = 0;
-  let highCompleteness = 0;
+  let published = 0, needsReview = 0, rejected = 0;
   const errors: string[] = [];
-
   for (const candidate of pending.data || []) {
     const safeUrl = allowedHttpsUrl(candidate.official_url);
-    const score = completenessScore(candidate, candidate.short_description || "");
-    const invalidReason = safeUrl ? null : "Candidate URL failed HTTPS and hostname syntax checks";
-    if (invalidReason) rejected++;
-    else needsReview++;
-    if (!invalidReason && score >= 70) highCompleteness++;
+    if (!safeUrl) {
+      rejected++;
+      const update = await supabase.from("ai_tool_discoveries").update({
+        verification_status: "failed", publication_status: "rejected",
+        rejection_reason: "URL failed HTTPS and public-host validation",
+        updated_at: new Date().toISOString(),
+      }).eq("id", candidate.id).eq("verification_status", "pending");
+      if (update.error) errors.push(candidate.name + ": " + update.error.message);
+      continue;
+    }
 
-    const existing = candidate.source_evidence && typeof candidate.source_evidence === "object"
-      ? candidate.source_evidence as Record<string, unknown>
-      : {};
+    let page: { title: string; description: string; finalUrl: string } | null = null;
+    try { page = await readHomepage(candidate.official_url); }
+    catch (error) { errors.push(candidate.name + ": homepage check failed: " + (error instanceof Error ? error.message : String(error))); }
+
+    const evidence = candidate.source_evidence && typeof candidate.source_evidence === "object"
+      ? candidate.source_evidence as Record<string, unknown> : {};
+    const sourceEvidencePresent = typeof evidence.item_url === "string" && /^https:\/\//.test(evidence.item_url) &&
+      typeof evidence.feed_url === "string" && /^https:\/\//.test(evidence.feed_url);
+    const pageText = page ? (page.title + " " + page.description) : "";
+    const aiRelevant = /\b(ai|artificial intelligence|machine learning|llm|generative|neural|automation|agent|diffusion|speech synthesis)\b/i.test(pageText + " " + (candidate.short_description || ""));
+    const nameTokens = candidate.name.toLowerCase().split(/[^a-z0-9]+/).filter((token: string) => token.length >= 4 && !["tool","platform","online","official"].includes(token));
+    const nameMatch = nameTokens.length === 0 || nameTokens.some((token: string) => pageText.toLowerCase().includes(token));
+    const score = (safeUrl ? 20 : 0) + (page ? 25 : 0) + (page && page.description.length >= 80 ? 10 : 0) +
+      (aiRelevant ? 25 : 0) + (nameMatch ? 10 : 0) + (sourceEvidencePresent ? 10 : 0);
+    const canAutoPublish = Boolean(page && aiRelevant && nameMatch && sourceEvidencePresent && score >= 85);
+    const category = candidate.category || inferCategory((candidate.name || "") + " " + (candidate.short_description || ""));
+    const seoTitle = page ? (page.title.length <= 60 ? page.title : candidate.name + " AI Tool | Anjal AI").slice(0, 60) : null;
+    const seoDescription = page ? (page.description.length <= 160 ? page.description : page.description.slice(0, 157) + "...") : null;
+    const now = new Date().toISOString();
     const update = await supabase.from("ai_tool_discoveries").update({
+      category,
+      seo_title: canAutoPublish ? seoTitle : null,
+      seo_description: canAutoPublish ? seoDescription : null,
+      short_description: canAutoPublish ? page!.description : candidate.short_description,
+      full_description: canAutoPublish ? page!.description : undefined,
+      pricing_status: "unverified",
       quality_score: score,
-      verification_status: invalidReason ? "failed" : "needs_review",
-      publication_status: invalidReason ? "rejected" : "needs_review",
+      verification_status: canAutoPublish ? "verified" : "needs_review",
+      publication_status: canAutoPublish ? "published" : "needs_review",
+      verified_at: canAutoPublish ? now : null,
+      published_at: canAutoPublish ? now : null,
+      rejection_reason: canAutoPublish ? null : (!page ? "Official homepage did not provide a usable HTML title and meta description; manual review required" : "Automated evidence checks were inconclusive; manual review required"),
       source_evidence: {
-        ...existing,
-        automated_screen: {
-          url_syntax_valid: Boolean(safeUrl),
-          completeness_score: score,
-          score_type: "metadata_completeness_not_product_quality",
-          external_network_request_made: false,
-          checked_at: new Date().toISOString(),
+        ...evidence,
+        automated_verification: {
+          homepage_reachable: Boolean(page),
+          homepage_title: page?.title || null,
+          homepage_description: page?.description || null,
+          final_url: page?.finalUrl || null,
+          ai_relevance: aiRelevant,
+          name_match: nameMatch,
+          source_evidence_present: sourceEvidencePresent,
+          quality_score: score,
+          published_automatically: canAutoPublish,
+          checked_at: now,
         },
       },
-      rejection_reason: invalidReason ||
-        "Metadata completeness screened; independent product ownership, functionality, claims and quality remain unverified",
-      updated_at: new Date().toISOString(),
+      updated_at: now,
     }).eq("id", candidate.id).eq("verification_status", "pending");
-
-    if (update.error) errors.push(`${candidate.name}: database update failed: ${update.error.message}`);
+    if (update.error) { errors.push(candidate.name + ": " + update.error.message); continue; }
+    if (canAutoPublish) published++; else needsReview++;
   }
 
-  const finalStatus = errors.length ? (needsReview + rejected > 0 ? "partial" : "failed") : "completed";
+  const finalStatus = errors.length ? (published + needsReview + rejected > 0 ? "partial" : "failed") : "completed";
   const runUpdate = await supabase.from("ai_tool_discovery_runs").update({
-    status: finalStatus,
-    run_finished_at: new Date().toISOString(),
-    candidates_found: pending.data?.length || 0,
-    verified_count: 0,
-    rejected_count: rejected,
-    error_summary: errors.length ? errors.slice(0, 15).join("\\n").slice(0, 4000) : null,
-    metrics: {
-      checked: pending.data?.length || 0,
-      needs_review: needsReview,
-      rejected,
-      completeness_score_70_plus: highCompleteness,
-      note: "Score measures metadata completeness only. No candidate is verified or published.",
-    },
+    status: finalStatus, run_finished_at: new Date().toISOString(),
+    candidates_found: pending.data?.length || 0, verified_count: published,
+    published_count: published, rejected_count: rejected,
+    error_summary: errors.length ? errors.slice(0, 15).join("\n").slice(0, 4000) : null,
+    metrics: { checked: pending.data?.length || 0, published, needs_review: needsReview, rejected, auto_publish_threshold: 85 },
   }).eq("id", run.data.id);
-
-  if (runUpdate.error) return json({ status: "partial", error: "Screening ran but metrics update failed" }, 500);
-
-  return json({
-    status: finalStatus,
-    checked: pending.data?.length || 0,
-    needsReview,
-    rejected,
-    completenessScore70Plus: highCompleteness,
-    verified: 0,
-    published: 0,
-    errors: errors.slice(0, 10),
-    note: "No candidate-controlled URL is fetched. Scores measure metadata completeness, not product quality or ownership. All valid candidates remain unpublished for independent verification.",
-  });
+  if (runUpdate.error) return json({ status: "partial", error: "Verification ran but metrics update failed", published }, 500);
+  return json({ status: finalStatus, checked: pending.data?.length || 0, published, needsReview, rejected, errors: errors.slice(0, 10) });
 });
