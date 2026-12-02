@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, Search, Sparkles } from "lucide-react";
-import { tools } from "@/data/tools";
+import { useDirectoryTools } from "@/hooks/useDirectoryTools";
 import { categories } from "@/data/categories";
 import { ToolCard } from "@/components/ToolCard";
 import { SEO } from "@/components/SEO";
@@ -12,6 +12,7 @@ const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, 
 const matchesUseCase = (category: string, useCase: string) => normalize(category).includes(normalize(useCase)) || (useCase === "Video" && normalize(category).includes("videogeneration")) || (useCase === "Audio & Music" && normalize(category).includes("audiomusic"));
 
 export default function Finder() {
+  const { tools } = useDirectoryTools();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState(params.get("q") || "");
   const [useCase, setUseCase] = useState(params.get("use") || "");
