@@ -267,7 +267,7 @@ Deno.serve(async (req: Request) => {
     for (const entry of githubCandidates) {
       const url = safeUrl(entry.url);
       if (!url) { duplicateOrSkipped++; continue; }
-      const domain = url.hostname.toLowerCase().replace(/^www\\./, "");
+      const domain = url.hostname.toLowerCase().replace(/^www\./, "");
       const slug = entry.title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70);
       if (!slug) { duplicateOrSkipped++; continue; }
       const { data, error } = await supabase.from("ai_tool_discoveries").upsert({
