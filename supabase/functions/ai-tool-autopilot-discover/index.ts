@@ -75,7 +75,7 @@ function inferCategory(text: string): string {
 
 async function readGitHubProjects(): Promise<Candidate[]> {
   const since = new Date(Date.now() - 21 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const query = encodeURIComponent(`AI tool created:>=${since} stars:>2`);
+  const queries = [`AI created:>=${since} stars:>2`, `LLM created:>=${since} stars:>2`, `generative AI created:>=${since} stars:>2`];
   const res = await fetch(`https://api.github.com/search/repositories?q=${query}&sort=stars&order=desc&per_page=30`, {
     headers: { Accept: "application/vnd.github+json", "User-Agent": "AnjalAI-DirectoryBot/1.0" },
     signal: AbortSignal.timeout(12000),
