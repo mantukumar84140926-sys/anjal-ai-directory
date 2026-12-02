@@ -22,7 +22,7 @@ export default function Finder() {
     let list = query.trim() ? rankTools(query, tools) : tools;
     list = list.filter(tool => (!useCase || tool.categories.some(c => matchesUseCase(c, useCase))) && (budget === "Any" || tool.pricingType.toLowerCase().includes(budget.toLowerCase())) && (skill === "Any" || (skill === "Beginner" ? !tool.categories.some(c => /developer|coding/i.test(c)) : tool.categories.some(c => /developer|coding|research/i.test(c)))));
     return list.slice(0, 24);
-  }, [query, useCase, budget, skill]);
+  }, [query, useCase, budget, skill, tools]);
   const update = (key: string, value: string) => { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key); setParams(next, { replace: true }); };
   return <div className="mx-auto max-w-7xl px-4 py-10"><SEO title="AI Tool Finder — Find the Best AI Tool | Anjal AI" description="Find AI tools for writing, coding, design, research, education, marketing, video and productivity using practical recommendations." canonical={`${window.location.origin}/finder`} />
     <section className="mx-auto max-w-4xl rounded-3xl border border-line bg-white p-7 text-center shadow-card dark:border-line-dark dark:bg-surface-dark"><span className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800"><Sparkles className="h-3.5 w-3.5" /> AI Tool Finder</span><h1 className="mt-4 text-4xl font-semibold sm:text-5xl">Find the right AI tool.</h1><p className="mx-auto mt-3 max-w-2xl text-slate">Search all {tools.length} tools using task words, then narrow results by use case, budget and skill level.</p>
