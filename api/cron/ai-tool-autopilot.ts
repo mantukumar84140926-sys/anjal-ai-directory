@@ -66,6 +66,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   return res.status(200).json({
     status: "completed",
     results,
-    note: "Discovery and conservative screening ran. No candidate is auto-verified or published.",
+    note: "Qualified listings are automatically published after homepage and source-evidence checks; inconclusive candidates remain in review.",
   });
 }
