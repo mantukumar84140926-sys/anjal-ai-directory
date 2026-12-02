@@ -29,14 +29,18 @@ function decodeHtml(value: string): string {
     .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 function meta(html: string, key: string): string {
-  const escaped = key.replace(/[.*+?^{}()|[\]\\]/g, "\\$&");
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const patterns = [
-    new RegExp('<meta[^>]+(?:name|property)=["\\']' + escaped + '["\\'][^>]+content=["\\']([^"\\']+)["\\']', "i"),
-    new RegExp('<meta[^>]+content=["\\']([^"\\']+)["\\'][^>]+(?:name|property)=["\\']' + escaped + '["\\']', "i"),
+    new RegExp(`<meta[^>]+(?:name|property)=["']${escaped}["'][^>]+content=["']([^"']+)["']`, "i"),
+    new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:name|property)=["']${escaped}["']`, "i"),
   ];
-  for (const pattern of patterns) { const match = html.match(pattern); if (match?.[1]) return decodeHtml(match[1]); }
+  for (const pattern of patterns) {
+    const match = html.match(pattern);
+    if (match?.[1]) return decodeHtml(match[1]);
+  }
   return "";
 }
+
 function inferCategory(text: string): string {
   const value = text.toLowerCase();
   if (/image|diffusion|text.to.image/.test(value)) return "image-generation";
