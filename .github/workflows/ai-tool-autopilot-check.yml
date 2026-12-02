@@ -5,6 +5,7 @@ on:
     paths:
       - "supabase/functions/ai-tool-autopilot-discover/**"
       - "supabase/functions/ai-tool-autopilot-verify/**"
+      - "supabase/functions/ai-tool-autopilot-verify/**"
       - ".github/workflows/ai-tool-autopilot-check.yml"
   push:
     branches:
@@ -12,6 +13,7 @@ on:
       - feature/ai-autopilot-foundation
     paths:
       - "supabase/functions/ai-tool-autopilot-discover/**"
+      - "supabase/functions/ai-tool-autopilot-verify/**"
       - ".github/workflows/ai-tool-autopilot-check.yml"
 
 permissions:
