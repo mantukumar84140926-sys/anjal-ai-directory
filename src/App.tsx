@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Search, Sparkles, SlidersHorizontal, X, Moon, Sun } from "lucide-react";
 import { Link, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
-import { tools } from "@/data/tools";
+import { useDirectoryTools } from "@/hooks/useDirectoryTools";
 import { categories } from "@/data/categories";
 import { ToolCard } from "@/components/ToolCard";
 import { SEO } from "@/components/SEO";
@@ -21,6 +21,7 @@ import PromptDetail from "@/pages/PromptDetail";
 import { rankTools } from "@/lib/toolRanking";
 
 function Shell({ children }: { children: ReactNode }) {
+  const { tools } = useDirectoryTools();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   useEffect(() => { trackPageView(); }, [location.pathname]);
@@ -29,6 +30,7 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 function Home(){
+  const { tools } = useDirectoryTools();
   const [params,setParams]=useSearchParams(); const [q,setQ]=useState(params.get("q")||""); const [cat,setCat]=useState(params.get("category")||""); const [pricing,setPricing]=useState(params.get("pricing")||"Any"); const [platform,setPlatform]=useState(params.get("platform")||"Any"); const [sort,setSort]=useState("Catalog order"); const [showFilters,setShowFilters]=useState(false); const [visibleCount,setVisibleCount]=useState(24);
   const update=(next:Record<string,string>)=>{const p=new URLSearchParams(params);Object.entries(next).forEach(([k,v])=>v?p.set(k,v):p.delete(k));setParams(p,{replace:true});setVisibleCount(24)};
   useEffect(()=>{setQ(params.get("q")||"");setCat(params.get("category")||"");setPricing(params.get("pricing")||"Any");setPlatform(params.get("platform")||"Any")},[params]);
