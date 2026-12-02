@@ -10,6 +10,8 @@ type PublishedRow = {
   official_url: string;
   category: string | null;
   short_description: string | null;
+  seo_title: string | null;
+  seo_description: string | null;
   features: unknown;
   pricing_status: string | null;
   verified_at: string | null;
@@ -60,6 +62,8 @@ function toTool(row: PublishedRow): Tool | null {
     dataSource: "Anjal AI automated discovery",
     verificationScope: "Homepage availability, product metadata and source evidence checked automatically.",
     lastVerified: row.verified_at || undefined,
+    seoTitle: row.seo_title || undefined,
+    seoDescription: row.seo_description || undefined,
   };
 }
 
@@ -72,7 +76,7 @@ export function useDirectoryTools() {
     if (!supabase) { setLoading(false); return; }
     supabase
       .from("ai_tool_discoveries")
-      .select("id,name,slug,official_url,category,short_description,features,pricing_status,verified_at,source_url")
+      .select("id,name,slug,official_url,category,short_description,seo_title,seo_description,features,pricing_status,verified_at,source_url")
       .eq("publication_status", "published")
       .eq("verification_status", "verified")
       .order("published_at", { ascending: false })
