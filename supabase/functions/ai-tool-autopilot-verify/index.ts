@@ -153,12 +153,17 @@ Deno.serve(async (req: Request) => {
     const sourceEvidencePresent = typeof evidence.item_url === "string" && /^https:\/\//.test(evidence.item_url) &&
       typeof evidence.feed_url === "string" && /^https:\/\//.test(evidence.feed_url);
     const pageText = page ? (page.title + " " + page.description) : "";
-    const aiRelevant = /\b(ai|artificial intelligence|machine learning|llm|generative|neural|automation|agent|diffusion|speech synthesis)\b/i.test(pageText + " " + (candidate.short_description || ""));
+    const evidenceText = pageText + " " + (candidate.short_description || "");
+    // Require AI to be a core part of the homepage proposition, not a passing mention.
+    const aiSignal = /\b(ai[- ]powered|artificial intelligence|machine learning|large language model|llm|generative ai|ai assistant|ai agent|agentic|claude code|codex|cursor|text[- ]to[- ]image|image generation|video generation|speech synthesis|model context protocol|mcp server)\b/i.test(pageText);
+    const toolFunctionSignal = /\b(generate|create|edit|build|write|transcribe|translate|summarize|chat|assistant|agent|workflow|automation|search|analy[sz]e|coding|prompt|model|inference|image|video|audio|speech|voice|design|developer tool|ide|api|mcp)\b/i.test(evidenceText);
+    const collectionPage = /\b(awesome|handbook|directory|list of|collection|catalog|catalogue|whitepaper|white paper|tutorial|documentation)\b/i.test(candidate.name + " " + pageText);
+    const aiRelevant = aiSignal && toolFunctionSignal;
     const nameTokens = candidate.name.toLowerCase().split(/[^a-z0-9]+/).filter((token: string) => token.length >= 4 && !["tool","platform","online","official"].includes(token));
-    const nameMatch = nameTokens.length === 0 || nameTokens.some((token: string) => pageText.toLowerCase().includes(token));
+    const nameMatch = nameTokens.length > 0 && nameTokens.some((token: string) => pageText.toLowerCase().includes(token));
     const score = (safeUrl ? 20 : 0) + (page ? 25 : 0) + (page && page.description.length >= 80 ? 10 : 0) +
       (aiRelevant ? 25 : 0) + (nameMatch ? 10 : 0) + (sourceEvidencePresent ? 10 : 0);
-    const canAutoPublish = Boolean(page && aiRelevant && nameMatch && sourceEvidencePresent && score >= 85);
+    const canAutoPublish = Boolean(page && aiRelevant && !collectionPage && nameMatch && sourceEvidencePresent && score >= 90);
     const category = candidate.category || inferCategory((candidate.name || "") + " " + (candidate.short_description || ""));
     const seoTitle = page ? (page.title.length <= 60 ? page.title : candidate.name + " AI Tool | Anjal AI").slice(0, 60) : null;
     const seoDescription = page ? (page.description.length <= 160 ? page.description : page.description.slice(0, 157) + "...") : null;
@@ -184,6 +189,9 @@ Deno.serve(async (req: Request) => {
           homepage_description: page?.description || null,
           final_url: page?.finalUrl || null,
           ai_relevance: aiRelevant,
+          ai_signal: aiSignal,
+          tool_function_signal: toolFunctionSignal,
+          collection_page: collectionPage,
           name_match: nameMatch,
           source_evidence_present: sourceEvidencePresent,
           quality_score: score,
