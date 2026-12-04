@@ -1505,6 +1505,70 @@ ${profile.faq ? `<section><h2>Frequently asked questions about ${escapeHtml(tool
 
 
 
+// Prerender verified autopilot discoveries as crawlable pages during each production build.
+let autopilotPrerendered = 0;
+const supabaseUrl = process.env.ANJAL_SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+if (supabaseUrl && supabaseKey) {
+  try {
+    const endpoint = new URL("/rest/v1/ai_tool_discoveries", supabaseUrl);
+    endpoint.searchParams.set("select", "id,name,slug,official_url,category,short_description,seo_title,seo_description,features,pricing_status,verified_at,source_url");
+    endpoint.searchParams.set("publication_status", "eq.published");
+    endpoint.searchParams.set("verification_status", "eq.verified");
+    endpoint.searchParams.set("order", "published_at.desc");
+    endpoint.searchParams.set("limit", "500");
+    const response = await fetch(endpoint, { headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` }, signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw new Error(`Supabase returned HTTP ${response.status}`);
+    const rows = await response.json();
+    const knownSlugs = new Set(catalog.map(tool => tool.slug));
+    const knownDomains = new Set(catalog.map(tool => {
+      try { return new URL(tool.website).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; }
+    }));
+    const eligible = [];
+    for (const row of rows) {
+      const slug = String(row.slug || "");
+      const name = String(row.name || "").trim();
+      const description = String(row.seo_description || row.short_description || "").trim();
+      let website;
+      try { website = new URL(row.official_url); } catch { continue; }
+      const domain = website.hostname.replace(/^www\./, "").toLowerCase();
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !name || website.protocol !== "https:" || description.length < 45 || knownSlugs.has(slug) || knownDomains.has(domain)) continue;
+      knownSlugs.add(slug); knownDomains.add(domain);
+      eligible.push({ ...row, slug, name, description, website: website.toString() });
+    }
+    for (const tool of eligible) {
+      const category = mapCategory(tool.category);
+      const categoryName = categoryNames[category] || "Other";
+      const canonical = `${origin}/tool/${encodeURIComponent(tool.slug)}`;
+      const title = String(tool.seo_title || `${tool.name} — ${categoryName} AI Tool | Anjal AI`).slice(0, 60);
+      const description = tool.description.slice(0, 158);
+      const features = Array.isArray(tool.features) ? tool.features.filter(value => typeof value === "string" && value.trim()).slice(0, 8) : [];
+      const featureSection = features.length ? `<section><h2>Reported product features</h2><ul>${features.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul></section>` : "";
+      const pricing = ({ free: "Free", freemium: "Freemium", paid: "Paid" })[String(tool.pricing_status || "").toLowerCase()] || "Not verified";
+      const related = eligible.filter(item => item.slug !== tool.slug && mapCategory(item.category) === category).slice(0, 6);
+      const relatedLinks = related.map(item => `<li><a href="/tool/${encodeURIComponent(item.slug)}">${escapeHtml(item.name)}</a></li>`).join("");
+      const sourceLink = tool.source_url ? `<p>Verification source: <a href="${escapeHtml(tool.source_url)}" rel="nofollow noopener">${escapeHtml(tool.source_url)}</a></p>` : "";
+      const body = `<main><nav><a href="/">Anjal AI</a> → <a href="/category/${category}">${escapeHtml(categoryName)}</a> → <strong>${escapeHtml(tool.name)}</strong></nav>
+<h1>${escapeHtml(tool.name)}</h1><p>${escapeHtml(tool.description)}</p>
+<section><h2>Product overview</h2><p>${escapeHtml(tool.name)} is listed in the ${escapeHtml(categoryName)} category. This profile summarizes product information supplied during discovery and verification. Check the provider's official website for current capabilities, access requirements and terms.</p></section>
+${featureSection}
+<section><h2>Listing details</h2><ul><li>Category: <a href="/category/${category}">${escapeHtml(categoryName)}</a></li><li>Pricing: ${escapeHtml(pricing)}</li><li>Platform: Web</li><li>Verification: Website and listing metadata passed automated checks</li></ul>${sourceLink}<p>Official website: <a href="${escapeHtml(tool.website)}" rel="nofollow noopener">${escapeHtml(tool.name)}</a></p></section>
+<section><h2>What to check before choosing this tool</h2><ul><li>Test it with a task that matches your workflow.</li><li>Confirm current pricing, usage limits and regional availability with the provider.</li><li>Review privacy and data-retention terms before uploading sensitive material.</li><li>Check important outputs for accuracy before relying on them.</li></ul></section>
+<section><h2>Related ${escapeHtml(categoryName)} AI tools</h2><ul>${relatedLinks || "<li>Explore more options in the AI Tool Finder.</li>"}</ul></section>
+<p><a href="/finder">Find more AI tools</a> · <a href="/">Browse Anjal AI</a></p></main>`;
+      const jsonLd = { "@context": "https://schema.org", "@type": "SoftwareApplication", name: tool.name, description, url: tool.website, applicationCategory: categoryName, operatingSystem: "Web", isPartOf: { "@type": "WebSite", name: "Anjal AI", url: origin }, mainEntityOfPage: { "@type": "WebPage", "@id": canonical }, ...(tool.verified_at ? { dateModified: tool.verified_at } : {}) };
+      const out = path.join(dist, "tool", tool.slug, "index.html");
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      fs.writeFileSync(out, render({ title, description, canonical, body, jsonLd }));
+      autopilotPrerendered++;
+    }
+  } catch (error) {
+    console.error("Autopilot tool prerender failed; static catalog pages remain available:", error instanceof Error ? error.message : String(error));
+  }
+} else {
+  console.warn("Autopilot tool prerender skipped: Supabase build environment is not configured.");
+}
+
 /* Give the public submission page its own crawlable content instead of the SPA homepage fallback. */
 const submitTitle = "Submit an AI Tool to Anjal AI | Directory Listing Review";
 const submitDescription = "Suggest an AI product for the Anjal AI directory. Share its official website, category and a clear description for editorial review.";
