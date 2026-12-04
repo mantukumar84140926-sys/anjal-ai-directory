@@ -85,17 +85,22 @@ async function readGitHubProjects(): Promise<Candidate[]> {
     name?: string; description?: string | null; html_url?: string;
     homepage?: string | null; archived?: boolean; fork?: boolean; topics?: string[];
   }>();
+  // Search recently updated repositories and paginate so popular older matches
+  // do not permanently occupy the first page and starve discovery of new tools.
+  const searchPages = [1, 2];
   for (const query of queries) {
-    const res = await fetch(`https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&sort=stars&order=desc&per_page=30`, {
-      headers: { Accept: "application/vnd.github+json", "User-Agent": "AnjalAI-DirectoryBot/1.0" },
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!res.ok) throw new Error(`GitHub discovery: HTTP ${res.status}`);
-    const payload = await res.json() as { items?: Array<{
-      name?: string; description?: string | null; html_url?: string;
-      homepage?: string | null; archived?: boolean; fork?: boolean; topics?: string[];
-    }> };
-    for (const item of payload.items || []) found.set(String(item.html_url || item.name), item);
+    for (const page of searchPages) {
+      const res = await fetch(`https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=25&page=${page}`, {
+        headers: { Accept: "application/vnd.github+json", "User-Agent": "AnjalAI-DirectoryBot/1.0" },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!res.ok) throw new Error(`GitHub discovery: HTTP ${res.status}`);
+      const payload = await res.json() as { items?: Array<{
+        name?: string; description?: string | null; html_url?: string;
+        homepage?: string | null; archived?: boolean; fork?: boolean; topics?: string[];
+      }> };
+      for (const item of payload.items || []) found.set(String(item.html_url || item.name), item);
+    }
   }
   return [...found.values()].flatMap((repo) => {
     const homepage = safeUrl(repo.homepage || "");
@@ -306,6 +311,9 @@ Deno.serve(async (req: Request) => {
       duplicates_or_skipped: duplicateOrSkipped,
       feeds_checked: DEFAULT_FEEDS.length,
       github_search_checked: true,
+      github_search_requests: queries.length * searchPages.length,
+      github_sort: "updated",
+      github_pages_per_query: searchPages.length,
     },
   }).eq("id", runId);
 
@@ -323,6 +331,8 @@ Deno.serve(async (req: Request) => {
     runId,
     feedsChecked: DEFAULT_FEEDS.length,
     githubSearchChecked: true,
+    githubSearchRequests: queries.length * searchPages.length,
+    githubSort: "updated",
     candidatesFound,
     recordsInserted,
     duplicatesOrSkipped: duplicateOrSkipped,
