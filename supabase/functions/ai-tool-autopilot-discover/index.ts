@@ -15,6 +15,8 @@ const DEFAULT_FEEDS: FeedSource[] = [
   { name: "Google Research Blog", url: "https://blog.research.google/feeds/posts/default?alt=rss" },
   { name: "OpenAI News", url: "https://openai.com/news/rss.xml" },
 ];
+const GITHUB_SEARCH_PAGES = [1, 2];
+const GITHUB_SEARCH_QUERY_COUNT = 4;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://anjal-ai-directory.vercel.app",
@@ -87,7 +89,7 @@ async function readGitHubProjects(): Promise<Candidate[]> {
   }>();
   // Search recently updated repositories and paginate so popular older matches
   // do not permanently occupy the first page and starve discovery of new tools.
-  const searchPages = [1, 2];
+  const searchPages = GITHUB_SEARCH_PAGES;
   for (const query of queries) {
     for (const page of searchPages) {
       const res = await fetch(`https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=25&page=${page}`, {
@@ -311,7 +313,7 @@ Deno.serve(async (req: Request) => {
       duplicates_or_skipped: duplicateOrSkipped,
       feeds_checked: DEFAULT_FEEDS.length,
       github_search_checked: true,
-      github_search_requests: queries.length * searchPages.length,
+      github_search_requests: GITHUB_SEARCH_QUERY_COUNT * GITHUB_SEARCH_PAGES.length,
       github_sort: "updated",
       github_pages_per_query: searchPages.length,
     },
@@ -331,7 +333,7 @@ Deno.serve(async (req: Request) => {
     runId,
     feedsChecked: DEFAULT_FEEDS.length,
     githubSearchChecked: true,
-    githubSearchRequests: queries.length * searchPages.length,
+    githubSearchRequests: GITHUB_SEARCH_QUERY_COUNT * GITHUB_SEARCH_PAGES.length,
     githubSort: "updated",
     candidatesFound,
     recordsInserted,
