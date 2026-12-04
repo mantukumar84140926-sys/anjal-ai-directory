@@ -1105,15 +1105,7 @@ Object.assign(toolProfiles, {
     ]
   }
   ,
-  "claude": {
-    seoTitle: "Claude AI — Writing, Research & Coding Assistant | Anjal AI",
-    overview: "Claude is an AI assistant from Anthropic for working with text, documents, research and software tasks. Anthropic's current product overview describes capabilities including projects and persistent context, web research, file and folder workflows, browser use, connectors, scheduled tasks and editable outputs. Available capabilities depend on the plan, workspace and enabled permissions.",
-    bestFor: ["Drafting and revising long-form writing with clear instructions", "Analyzing documents and extracting structured information", "Exploring codebases, debugging and planning software changes", "Researching topics with source links that can be checked", "Creating editable documents, artifacts and visual explanations"],
-    workflow: ["Describe the outcome, audience and constraints rather than only naming a task.", "Attach only the files needed and check whether the requested workflow requires a connector or permission.", "Ask Claude to explain assumptions and identify uncertain claims.", "Review citations, code changes and generated files before using them.", "Check the current plan and workspace controls for feature availability and data handling."],
-    considerations: ["AI-generated answers and code can be incorrect; verify important facts and test code before deployment.", "Features such as connectors, scheduled tasks, browser use and computer use can depend on plan and permissions.", "Review privacy, retention and organizational controls before sharing confidential information.", "Confirm current model limits and plan details on Anthropic's official pages."],
-    sourceLabel: "Anthropic official Claude product overview",
-    sourceUrl: "https://claude.com/product/overview"
-  },
+
   "deepseek": {
     seoTitle: "DeepSeek AI — Chat, Deep Thinking & Web Search | Anjal AI",
     overview: "DeepSeek is an AI assistant and model platform. Its official app and API documentation describe conversational assistance with deep-thinking mode, web search, URL reading and file input. The API documentation explains how search results and fetched pages can be returned with citations, while supported document formats can be parsed and used as conversation context. Exact features vary between the consumer app, models and API configuration.",
