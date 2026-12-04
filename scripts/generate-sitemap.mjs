@@ -24,4 +24,4 @@ const urls = ["/", "/finder", "/prompts", "/submit", ...categorySlugs.map(slug =
 const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url => `  <url><loc>${origin}${url}</loc></url>`).join("\n")}\n</urlset>\n`;
 fs.mkdirSync(path.join(root, "public"), { recursive: true });
 fs.writeFileSync(path.join(root, "public", "sitemap.xml"), xml);
-console.log(`Generated sitemap with ${urls.length} URLs, including ${curatedPromptSlugs.length} curated prompt pages`);
+console.log(`Generated static sitemap with ${urls.length} URLs, including ${curatedPromptSlugs.length} curated prompt pages`);
