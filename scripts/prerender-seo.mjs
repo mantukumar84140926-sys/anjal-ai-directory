@@ -1672,4 +1672,4 @@ for (const prompt of curatedPrompts) {
 }
 fs.rmSync(promptManifestPath, { force: true });
 
-console.log(`Prerendered ${catalog.length} tool pages, ${categories.length} category pages and ${curatedPrompts.length} curated prompt pages.`);
+console.log(`Prerendered ${catalog.length} curated tool pages, ${autopilotPrerendered} verified autopilot tool pages, ${categories.length} category pages and ${curatedPrompts.length} curated prompt pages.`);
