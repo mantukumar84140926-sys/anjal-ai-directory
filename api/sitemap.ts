@@ -37,7 +37,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (projectUrl && publishableKey) {
     try {
       const endpoint = new URL("/rest/v1/ai_tool_discoveries", projectUrl);
-      endpoint.searchParams.set("select", "slug,verification_status");
+      endpoint.searchParams.set("select", "slug,verification_status,name,official_url,short_description,seo_description");
       // RLS already restricts anonymous reads to published rows. Filter the
       // verified state below as well, so the API query stays aligned with that policy.
       endpoint.searchParams.set("publication_status", "eq.published");
@@ -47,9 +47,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         signal: AbortSignal.timeout(8000),
       });
       if (response.ok) {
-        const rows = await response.json() as Array<{ slug?: string | null; verification_status?: string | null }>;
+        const rows = await response.json() as Array<{ slug?: string | null; verification_status?: string | null; name?: string | null; official_url?: string | null; short_description?: string | null; seo_description?: string | null }>;
         for (const row of rows) {
-          if (row.verification_status === "verified" && row.slug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug)) {
+          const description = String(row.seo_description || row.short_description || "").trim();
+          let officialUrl: URL | null = null;
+          try { officialUrl = new URL(row.official_url || ""); } catch { /* invalid provider URL */ }
+          if (row.verification_status === "verified" && row.name?.trim() && description.length >= 45 && officialUrl?.protocol === "https:" && row.slug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug)) {
             urls.add(`${ORIGIN}/tool/${encodeURIComponent(row.slug)}`);
             dynamicCount++;
           }
