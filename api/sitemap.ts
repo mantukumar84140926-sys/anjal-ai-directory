@@ -16,7 +16,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   const urls = new Set<string>();
   try {
-    const base = await fetch(`${ORIGIN}/sitemap.xml`, { signal: AbortSignal.timeout(8000) });
+    const base = await fetch(`${ORIGIN}/sitemap-static.xml`, { signal: AbortSignal.timeout(8000) });
     if (base.ok) {
       const xml = await base.text();
       for (const match of xml.matchAll(/<loc>(https?:[^<]+)<\/loc>/g)) urls.add(match[1]);
