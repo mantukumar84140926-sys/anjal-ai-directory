@@ -315,7 +315,7 @@ Deno.serve(async (req: Request) => {
       github_search_checked: true,
       github_search_requests: GITHUB_SEARCH_QUERY_COUNT * GITHUB_SEARCH_PAGES.length,
       github_sort: "updated",
-      github_pages_per_query: searchPages.length,
+      github_pages_per_query: GITHUB_SEARCH_PAGES.length,
     },
   }).eq("id", runId);
 
