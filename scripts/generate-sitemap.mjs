@@ -23,5 +23,5 @@ const origin = (process.env.VITE_SITE_URL || "https://anjal-ai-directory.vercel.
 const urls = ["/", "/finder", "/prompts", "/submit", ...categorySlugs.map(slug => `/category/${slug}`), ...uniqueSlugs.map(slug => `/tool/${slug}`), ...curatedPromptSlugs.map(slug => `/prompt/${slug}`)];
 const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url => `  <url><loc>${origin}${url}</loc></url>`).join("\n")}\n</urlset>\n`;
 fs.mkdirSync(path.join(root, "public"), { recursive: true });
-fs.writeFileSync(path.join(root, "public", "sitemap.xml"), xml);
+fs.writeFileSync(path.join(root, "public", "sitemap-static.xml"), xml);
 console.log(`Generated static sitemap with ${urls.length} URLs, including ${curatedPromptSlugs.length} curated prompt pages`);
