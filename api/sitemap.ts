@@ -19,40 +19,58 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const base = await fetch(`${ORIGIN}/sitemap-static.xml`, { signal: AbortSignal.timeout(8000) });
     if (base.ok) {
       const xml = await base.text();
-      for (const match of xml.matchAll(/<loc>(https?:[^<]+)<\/loc>/g)) urls.add(match[1]);
+      for (const match of xml.matchAll(/<loc>(https?:[^<]+)<\\/loc>/g)) urls.add(match[1]);
+    } else {
+      console.error("Static sitemap fallback returned HTTP", base.status);
+      urls.add(`${ORIGIN}/`);
     }
-  } catch {
+  } catch (error) {
+    console.error("Static sitemap fallback failed", error instanceof Error ? error.message : String(error));
     urls.add(`${ORIGIN}/`);
   }
 
-  const projectUrl = process.env.VITE_SUPABASE_URL;
+  // ANJAL_SUPABASE_URL is an explicit server-side URL setting. Keep the Vite
+  // variable as a backwards-compatible fallback for existing deployments.
+  const projectUrl = process.env.ANJAL_SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const publishableKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  let dynamicCount = 0;
   if (projectUrl && publishableKey) {
     try {
       const endpoint = new URL("/rest/v1/ai_tool_discoveries", projectUrl);
-      endpoint.searchParams.set("select", "slug");
+      endpoint.searchParams.set("select", "slug,verification_status");
+      // RLS already restricts anonymous reads to published rows. Filter the
+      // verified state below as well, so the API query stays aligned with that policy.
       endpoint.searchParams.set("publication_status", "eq.published");
-      endpoint.searchParams.set("verification_status", "eq.verified");
       endpoint.searchParams.set("limit", "1000");
       const response = await fetch(endpoint, {
         headers: { apikey: publishableKey, Authorization: `Bearer ${publishableKey}` },
         signal: AbortSignal.timeout(8000),
       });
       if (response.ok) {
-        const rows = await response.json() as Array<{ slug?: string | null }>;
+        const rows = await response.json() as Array<{ slug?: string | null; verification_status?: string | null }>;
         for (const row of rows) {
-          if (row.slug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug)) {
+          if (row.verification_status === "verified" && row.slug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug)) {
             urls.add(`${ORIGIN}/tool/${encodeURIComponent(row.slug)}`);
+            dynamicCount++;
           }
         }
+      } else {
+        const detail = (await response.text()).slice(0, 500);
+        console.error("Dynamic sitemap Supabase query failed", response.status, detail);
       }
-    } catch {
-      // Keep the existing static sitemap available if the dynamic catalog is temporarily unavailable.
+    } catch (error) {
+      console.error("Dynamic sitemap Supabase request failed", error instanceof Error ? error.message : String(error));
     }
+  } else {
+    console.error("Dynamic sitemap configuration missing", {
+      hasProjectUrl: Boolean(projectUrl),
+      hasPublishableKey: Boolean(publishableKey),
+    });
   }
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...urls].map(url => `  <url><loc>${escapeXml(url)}</loc></url>`).join("\n")}\n</urlset>\n`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\\n${[...urls].map(url => `  <url><loc>${escapeXml(url)}</loc></url>`).join("\\n")}\\n</urlset>\\n`;
   res.setHeader("Content-Type", "application/xml; charset=utf-8");
-  res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+  res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
+  res.setHeader("X-Sitemap-Dynamic-Urls", String(dynamicCount));
   return res.status(200).send(xml);
 }
