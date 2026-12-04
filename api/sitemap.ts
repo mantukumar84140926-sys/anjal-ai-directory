@@ -19,7 +19,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const base = await fetch(`${ORIGIN}/sitemap-static.xml`, { signal: AbortSignal.timeout(8000) });
     if (base.ok) {
       const xml = await base.text();
-      for (const match of xml.matchAll(/<loc>(https?:[^<]+)<\\/loc>/g)) urls.add(match[1]);
+      for (const match of xml.matchAll(/<loc>(https?:[^<]+)<\/loc>/g)) urls.add(match[1]);
     } else {
       console.error("Static sitemap fallback returned HTTP", base.status);
       urls.add(`${ORIGIN}/`);
@@ -68,7 +68,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     });
   }
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\\n${[...urls].map(url => `  <url><loc>${escapeXml(url)}</loc></url>`).join("\\n")}\\n</urlset>\\n`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...urls].map(url => `  <url><loc>${escapeXml(url)}</loc></url>`).join("\n")}\n</urlset>\n`;
   res.setHeader("Content-Type", "application/xml; charset=utf-8");
   res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
   res.setHeader("X-Sitemap-Dynamic-Urls", String(dynamicCount));
