@@ -1367,6 +1367,29 @@ Object.assign(curatedToolProfiles, {
       { question: "What can the Midjourney Editor change?", answer: "The documented controls include moving and resizing the image, changing aspect ratio, erasing or restoring selected areas, remixing, panning and zooming out." }
     ]
   }
+  ,
+  "claude": {
+    seoTitle: "Claude AI — Writing, Research & Coding Assistant | Anjal AI",
+    overview: "Claude is an AI assistant from Anthropic for working with text, documents, research and software tasks. Anthropic's current product overview describes capabilities including projects and persistent context, web research, file and folder workflows, browser use, connectors, scheduled tasks and editable outputs. Available capabilities depend on the plan, workspace and enabled permissions.",
+    bestFor: ["Drafting and revising long-form writing with clear instructions", "Analyzing documents and extracting structured information", "Exploring codebases, debugging and planning software changes", "Researching topics with source links that can be checked", "Creating editable documents, artifacts and visual explanations"],
+    workflow: ["Describe the outcome, audience and constraints rather than only naming a task.", "Attach only the files needed and check whether the requested workflow requires a connector or permission.", "Ask Claude to explain assumptions and identify uncertain claims.", "Review citations, code changes and generated files before using them.", "Check the current plan and workspace controls for feature availability and data handling."],
+    considerations: ["AI-generated answers and code can be incorrect; verify important facts and test code before deployment.", "Features such as connectors, scheduled tasks, browser use and computer use can depend on plan and permissions.", "Review privacy, retention and organizational controls before sharing confidential information.", "Confirm current model limits and plan details on Anthropic's official pages."],
+    sourceLabel: "Anthropic official Claude product overview",
+    sourceUrl: "https://claude.com/product/overview"
+  },
+  "deepseek": {
+    seoTitle: "DeepSeek AI — Chat, Deep Thinking & Web Search | Anjal AI",
+    overview: "DeepSeek is an AI assistant and model platform. Its official app and API documentation describe conversational assistance with deep-thinking mode, web search, URL reading and file input. The API documentation explains how search results and fetched pages can be returned with citations, while supported document formats can be parsed and used as conversation context. Exact features vary between the consumer app, models and API configuration.",
+    bestFor: ["Working through reasoning-heavy questions and multi-step problems", "Searching the web and checking cited source pages", "Asking questions about supported uploaded documents", "Reading supplied URLs as part of a research task", "Building applications with DeepSeek's documented API capabilities"],
+    workflow: ["Choose the consumer app or API based on whether you need a chat experience or developer integration.", "State the problem clearly and provide relevant context or supported files.", "When using web search, open the cited sources and verify that they support the answer.", "For API projects, follow the current documentation for tools, file handling and safety checks.", "Review privacy, data handling, model availability and current usage terms before relying on the service."],
+    considerations: ["Search and file features can depend on the selected model, API tools and configuration.", "Generated reasoning and citations still require independent verification.", "API tool usage and model pricing can change; consult current official pricing.", "Public-facing integrations should follow DeepSeek's current safety and content-review guidance."],
+    sourceLabel: "DeepSeek official API documentation",
+    sourceUrl: "https://api-docs.deepseek.com/guides/build_a_chatbot",
+    faq: [
+      { question: "Can DeepSeek search the web?", answer: "DeepSeek's official API documentation describes web search and deep-thinking search tools that can return cited search results when enabled." },
+      { question: "Can DeepSeek answer questions about files?", answer: "The official documentation describes file input and document parsing for supported formats. Check the current app or API documentation for supported file types and limits." }
+    ]
+  }
 });
 
 const profileDescriptions = {
