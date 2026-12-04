@@ -1127,5 +1127,4 @@ Object.assign(toolProfiles, {
       { question: "Can DeepSeek answer questions about files?", answer: "The official documentation describes file input and document parsing for supported formats. Check the current app or API documentation for supported file types and limits." }
     ]
   }
-}
 });
