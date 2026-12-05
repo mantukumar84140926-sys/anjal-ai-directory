@@ -24,7 +24,7 @@ const stripHtml = value => value
   .replace(/\s+/g, " ")
   .trim();
 
-const issues = [];
+const issues = [];\nconst sitemapUrls = [...sitemap.matchAll(/<loc>(https?:\\/\\/[^<]+)<\\/loc>/g)].map(match => match[1]);\nconst duplicateUrls = sitemapUrls.length - new Set(sitemapUrls).size;\nif (duplicateUrls) issues.push({ slug: "sitemap", issue: `${duplicateUrls} duplicate URL(s)`, words: 0 });
 let checked = 0;
 let missing = 0;
 let noindex = 0;
@@ -43,7 +43,7 @@ for (const slug of toolSlugs) {
   const words = text ? text.split(/\s+/).length : 0;
   const hasNoindex = /<meta\s+name=["']robots["']\s+content=["'][^"']*noindex/i.test(html);
   const hasCanonical = /<link\s+rel=["']canonical["']\s+href=["'][^"']+["']/i.test(html);
-  if (hasNoindex) noindex++;
+  if (hasNoindex) {\n    noindex++;\n    issues.push({ slug, issue: "noindex page included in sitemap", words });\n  }
   if (!hasCanonical) {
     missingCanonical++;
     issues.push({ slug, issue: "missing canonical", words });
@@ -65,3 +65,4 @@ if (issues.length) {
     console.log(` - /${issue.slug}: ${issue.issue} (words: ${issue.words})`);
   }
 }
+\nif (issues.length > 0 || missing > 0 || missingCanonical > 0 || noindex > 0 || short > 0) {\n  throw new Error(`SEO indexability gate failed: ${issues.length} issue(s), ${short} short indexable page(s), ${missing} missing HTML, ${missingCanonical} missing canonical, ${noindex} noindex sitemap page(s).`);\n}\nconsole.log("[SEO content audit] PASS: every sitemap tool page has rendered content, a self-canonical and indexable robots directives.");\n
