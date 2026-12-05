@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import webpush from "npm:web-push@3.6.7";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://anjal-ai-directory.vercel.app",
@@ -98,6 +99,108 @@ async function readHomepage(raw: string): Promise<{ title: string; description: 
     return { title: title.slice(0, 180), description: description.slice(0, 500), finalUrl: url.toString() };
   }
   return null;
+}
+
+
+async function deliverPendingToolNotifications(supabase: any) {
+  const result = { processed: 0, sent: 0, noSubscribers: 0, deferred: 0 };
+  try {
+    const { data: config, error: configError } = await supabase.rpc("get_push_runtime_config");
+    if (configError || !config?.vapid_public_key || !config?.vapid_private_key) {
+      console.error("Tool notification delivery skipped: VAPID configuration unavailable");
+      return result;
+    }
+    webpush.setVapidDetails(
+      config.vapid_subject || "mailto:hello@anjal.ai",
+      config.vapid_public_key,
+      config.vapid_private_key,
+    );
+
+    const { data: queue, error: queueError } = await supabase
+      .from("ai_tool_publish_notification_outbox")
+      .select("id, discovery_id, attempts")
+      .eq("status", "pending")
+      .order("created_at", { ascending: true })
+      .limit(50);
+    if (queueError) throw queueError;
+    if (!queue?.length) return result;
+
+    const { data: subscriptions, error: subscriptionError } = await supabase
+      .from("push_subscriptions")
+      .select("id, subscription")
+      .eq("enabled", true)
+      .limit(5000);
+    if (subscriptionError) throw subscriptionError;
+
+    for (const item of queue) {
+      result.processed++;
+      const { data: tool, error: toolError } = await supabase
+        .from("ai_tool_discoveries")
+        .select("id, name, slug, short_description")
+        .eq("id", item.discovery_id)
+        .eq("verification_status", "verified")
+        .eq("publication_status", "published")
+        .maybeSingle();
+      if (toolError) {
+        result.deferred++;
+        console.error("Tool notification lookup failed", toolError.message);
+        continue;
+      }
+      if (!tool) {
+        await supabase.from("ai_tool_publish_notification_outbox")
+          .delete().eq("id", item.id);
+        continue;
+      }
+      if (!subscriptions?.length) {
+        await supabase.from("ai_tool_publish_notification_outbox")
+          .update({ status: "no_subscribers", attempts: item.attempts + 1 })
+          .eq("id", item.id).eq("status", "pending");
+        result.noSubscribers++;
+        continue;
+      }
+
+      const payload = JSON.stringify({
+        title: `New AI tool: ${tool.name}`,
+        body: (tool.short_description || "A newly verified AI tool is ready to explore.").slice(0, 160),
+        url: `/tool/${encodeURIComponent(tool.slug)}`,
+        tag: `anjal-tool-${tool.id}`,
+      });
+      let failed = 0;
+      for (const row of subscriptions) {
+        try {
+          await webpush.sendNotification(row.subscription, payload);
+        } catch (error) {
+          const statusCode = (error as { statusCode?: number }).statusCode;
+          if (statusCode === 404 || statusCode === 410) {
+            await supabase.from("push_subscriptions").delete().eq("id", row.id);
+          } else {
+            failed++;
+            console.error("New-tool push delivery failed", statusCode || "unknown");
+          }
+        }
+      }
+
+      if (failed === 0) {
+        const { error } = await supabase.from("ai_tool_publish_notification_outbox")
+          .update({ status: "sent", attempts: item.attempts + 1, sent_at: new Date().toISOString(), last_error: null })
+          .eq("id", item.id).eq("status", "pending");
+        if (error) {
+          result.deferred++;
+          console.error("Could not mark tool notification sent", error.message);
+        } else {
+          result.sent++;
+        }
+      } else {
+        await supabase.from("ai_tool_publish_notification_outbox")
+          .update({ attempts: item.attempts + 1, last_error: `${failed} push delivery attempt(s) failed` })
+          .eq("id", item.id).eq("status", "pending");
+        result.deferred++;
+      }
+    }
+  } catch (error) {
+    console.error("New-tool notifications failed without interrupting verification", error);
+  }
+  return result;
 }
 
 Deno.serve(async (req: Request) => {
@@ -214,5 +317,6 @@ Deno.serve(async (req: Request) => {
     metrics: { checked: pending.data?.length || 0, published, needs_review: needsReview, rejected, auto_publish_threshold: 85 },
   }).eq("id", run.data.id);
   if (runUpdate.error) return json({ status: "partial", error: "Verification ran but metrics update failed", published }, 500);
-  return json({ status: finalStatus, checked: pending.data?.length || 0, published, needsReview, rejected, errors: errors.slice(0, 10) });
+  const notifications = await deliverPendingToolNotifications(supabase);
+  return json({ status: finalStatus, checked: pending.data?.length || 0, published, needsReview, rejected, notifications, errors: errors.slice(0, 10) });
 });
