@@ -46,7 +46,7 @@ function toTool(row: PublishedRow): Tool | null {
     slug: row.slug,
     logo: row.name.slice(0, 2).toUpperCase(),
     website: website.toString(),
-    description: row.short_description || `Discover ${row.name}, an AI tool in the ${category.replace(/-/g, " ")} category.`,
+    description: row.seo_description || row.short_description || `Discover ${row.name}, an AI tool in the ${category.replace(/-/g, " ")} category.`,
     categories: [category],
     pricingType: row.pricing_status === "free" ? "Free" : row.pricing_status === "freemium" ? "Freemium" : row.pricing_status === "paid" ? "Paid" : "Unknown",
     platforms: ["Web"],
@@ -63,7 +63,7 @@ function toTool(row: PublishedRow): Tool | null {
     verificationScope: "Homepage availability, product metadata and source evidence checked automatically.",
     lastVerified: row.verified_at || undefined,
     seoTitle: row.seo_title || undefined,
-    seoDescription: row.seo_description || undefined,
+    seoDescription: row.seo_description || row.short_description || undefined,
   };
 }
 
