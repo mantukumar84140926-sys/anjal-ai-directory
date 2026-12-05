@@ -74,7 +74,7 @@ export default function ToolDetail() {
   };
 
   return <div className="mx-auto max-w-5xl px-4 py-10">
-    <SEO title={title} description={description} canonical={canonical} jsonLd={jsonLd} />
+    <SEO title={title} description={description} canonical={canonical} noindex={!profile} jsonLd={jsonLd} />
     <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-slate">
       <Link to="/" className="hover:text-teal">AI Tools</Link><span>›</span>
       <Link to={`/category/${tool.categories[0] || "other"}`} className="hover:text-teal">{category}</Link><span>›</span>

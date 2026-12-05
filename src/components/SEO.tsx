@@ -24,7 +24,7 @@ export function SEO({ title, description, canonical, noindex = false, jsonLd }: 
       el.content = content;
     };
     setMeta("description", description);
-    setMeta("robots", noindex ? "noindex,nofollow" : "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1");
+    setMeta("robots", noindex ? "noindex,follow" : "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1");
     setMeta("og:title", title, "property");
     setMeta("og:description", description, "property");
     setMeta("og:type", "website", "property");
