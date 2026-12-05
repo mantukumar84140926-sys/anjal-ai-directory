@@ -119,7 +119,6 @@ export const toolProfiles: Record<string, ToolProfile> = {
   "surfer-ai": {
     seoTitle: "Surfer SEO: Content Optimization & AI Visibility | Anjal AI",
     seoDescription: "Explore Surfer SEO for keyword research, content optimization, audits and AI visibility tracking. Compare workflows, features and official plans.",
-    "seoTitle": "Surfer AI — SEO & AI Search Visibility | Anjal AI",
     "overview": "Surfer is an SEO and AI search visibility platform that combines content research, writing and optimization with monitoring for how brands appear in AI-generated answers. Its official product information describes tools such as Content Editor, Surfer AI, Content Audit, Topical Map, keyword research and AI Tracker. Teams can use it to plan content, improve existing pages and monitor visibility across supported search and AI surfaces.",
     "bestFor": [
       "Planning topic clusters and content briefs from keyword and competitor research",
