@@ -13,6 +13,8 @@ export type ToolProfile = {
 
 export const toolProfiles: Record<string, ToolProfile> = {
   perplexity: {
+    seoTitle: "Perplexity AI: Search & Deep Research | Anjal AI",
+    seoDescription: "Explore Perplexity AI's cited web search, Pro Search and Deep Research. Compare research features, practical uses and official plan details.",
     overview: "Perplexity is an AI answer engine designed around web research. It searches the web and presents synthesized answers with links to sources, so readers can inspect the material behind a response. Its official product information also describes deeper research workflows and access to multiple AI models; exact options can vary by plan and product updates.",
     bestFor: ["Starting research on a topic and collecting source links", "Comparing claims across multiple webpages before making a decision", "Building a first-pass summary that you can verify against original sources", "Following up on an answer to explore a narrower question"],
     workflow: ["Write a focused question and include a date range, location or audience when relevant.", "Open the cited pages rather than relying only on the generated summary.", "Check whether the source is primary, current and directly relevant to the claim.", "Ask a follow-up that tests uncertainty or requests a comparison table.", "Save useful source URLs and independently verify important facts."],
@@ -115,7 +117,8 @@ export const toolProfiles: Record<string, ToolProfile> = {
     "sourceUrl": "https://www.chatiq.ai/"
   },
   "surfer-ai": {
-    "seoTitle": "Surfer AI — SEO & AI Search Visibility | Anjal AI",
+    seoTitle: "Surfer SEO: Content Optimization & AI Visibility | Anjal AI",
+    seoDescription: "Explore Surfer SEO for keyword research, content optimization, audits and AI visibility tracking. Compare workflows, features and official plans.",
     "overview": "Surfer is an SEO and AI search visibility platform that combines content research, writing and optimization with monitoring for how brands appear in AI-generated answers. Its official product information describes tools such as Content Editor, Surfer AI, Content Audit, Topical Map, keyword research and AI Tracker. Teams can use it to plan content, improve existing pages and monitor visibility across supported search and AI surfaces.",
     "bestFor": [
       "Planning topic clusters and content briefs from keyword and competitor research",
