@@ -89,7 +89,9 @@ export function PushNotifications() {
     }
   };
 
-  // Once subscribed, keep the notification prompt completely off-screen.\n  // The browser subscription remains active until the visitor disables it in site settings.\n  if (enabled) return null;
+  // Once subscribed, keep the notification prompt completely off-screen.
+  // The browser subscription remains active until the visitor disables it in site settings.
+  if (enabled) return null;
 
   return <div className="fixed bottom-4 left-4 right-4 z-[100] mx-auto max-w-xl rounded-2xl border-2 border-teal/40 bg-white p-4 shadow-2xl dark:border-teal/50 dark:bg-surface-dark sm:p-5">
     <div className="flex items-start gap-3">
