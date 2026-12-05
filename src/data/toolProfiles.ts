@@ -1123,3 +1123,136 @@ Object.assign(toolProfiles, {
     ]
   }
 });
+
+
+// Editorial batch 1: reviewed profiles added after checking each provider's current official product information.
+Object.assign(toolProfiles, {
+  "pi": {
+    seoTitle: "Pi AI — Personal AI Companion for Conversation & Planning | Anjal AI",
+    seoDescription: "Explore Pi by Inflection AI for thoughtful conversations, voice interaction, everyday planning and writing support. See practical workflows and limitations.",
+    overview: "Pi is a personal AI companion created by Inflection AI. Its product positioning emphasizes natural, supportive conversations for thinking through decisions, exploring ideas, learning about unfamiliar topics and preparing for difficult conversations. Pi also supports voice-oriented interaction in its mobile apps and offers activities such as drafting a message, improving a piece of writing and working out what to say. Rather than treating every request as a formal research or coding task, Pi is designed around conversational support and helping a person clarify their thoughts. It can be useful for everyday planning, brainstorming and practicing communication, while important factual or professional decisions still require independent verification.",
+    bestFor: [
+      "Talking through everyday decisions and organizing thoughts before taking action",
+      "Practicing how to approach a difficult conversation or prepare a message",
+      "Brainstorming ideas and exploring a topic through a conversational exchange",
+      "Using voice conversations on supported mobile apps",
+      "Turning a rough message or idea into a clearer draft that can be edited"
+    ],
+    workflow: [
+      "Start with the situation or question you want to think through, and explain the outcome you hope to reach.",
+      "Add only the context needed for the conversation; avoid sharing private account details or confidential information.",
+      "Ask Pi to help compare options, rehearse a conversation or draft a message in a tone that sounds natural to you.",
+      "Use follow-up questions to challenge assumptions and consider alternatives rather than accepting the first suggestion.",
+      "Review any draft before sending it and verify factual or high-stakes guidance with reliable sources or a qualified person."
+    ],
+    considerations: [
+      "Pi is a conversational assistant, not a substitute for medical, legal, financial or mental-health professionals.",
+      "Supportive language can feel persuasive, but the model can still misunderstand context or give incorrect information.",
+      "Voice and activity features may differ between web and mobile apps and can change over time.",
+      "Check the provider's current privacy terms before discussing sensitive personal matters or uploading private content."
+    ],
+    sourceLabel: "Pi official product overview and help centre",
+    sourceUrl: "https://hey.pi.ai/",
+    faq: [
+      { question: "What is Pi AI used for?", answer: "Pi is designed for conversational support, brainstorming, learning, everyday planning and thinking through decisions or communication." },
+      { question: "Can I talk to Pi using voice?", answer: "Pi provides voice-related features in its mobile apps, while web voice playback and interaction options may differ. Check the current app and help-centre guidance for your device." },
+      { question: "Should I rely on Pi for important decisions?", answer: "No. Treat its responses as suggestions, verify factual claims and seek qualified help for medical, legal, financial or other high-stakes decisions." }
+    ]
+  },
+  "microsoft-designer": {
+    seoTitle: "Microsoft Designer — AI Image Creation & Photo Editing | Anjal AI",
+    seoDescription: "Learn how Microsoft Designer helps create AI images, social graphics, invitations and stickers, and edit photos with background removal and enhancement tools.",
+    overview: "Microsoft Designer is an AI-powered graphic design and image-editing application for turning written ideas and existing photos into shareable visual content. Microsoft's product information describes generating images, stickers, greeting cards, invitations, collages, social posts and other designs from prompts. It also includes editing tools such as removing backgrounds, erasing unwanted objects, resizing images, applying visual treatments and enhancing photos. Designer is intended to make common design tasks more approachable for people who do not work in professional design software every day. Some Designer capabilities are also connected with Microsoft experiences such as Photos, Word and PowerPoint, although availability depends on the app, account and plan.",
+    bestFor: [
+      "Creating social media graphics and simple promotional visuals from a written brief",
+      "Generating invitations, greeting cards, stickers, collages and other personal designs",
+      "Editing photos by removing backgrounds or unwanted objects",
+      "Resizing and adapting a design for different publishing formats",
+      "Producing quick visual assets that can be refined before sharing"
+    ],
+    workflow: [
+      "Choose whether the task is a new design, an AI-generated image or an edit to an existing photo.",
+      "Describe the subject, intended audience, visual style, aspect ratio and any text that must appear.",
+      "Generate several options and select the composition that best matches the brief.",
+      "Use editing tools to adjust the crop, remove distractions, refine the background and add any required wording.",
+      "Check spelling, brand assets, image rights and layout at the final export size before publishing."
+    ],
+    considerations: [
+      "AI-generated images can contain visual errors or inaccurate text; inspect every result before using it publicly.",
+      "Microsoft provides monthly AI credits and plan-specific limits, so available generation volume can change by account and subscription.",
+      "Some integrations and advanced capabilities require eligible Microsoft accounts or Microsoft 365 plans.",
+      "Do not upload private photographs or confidential brand material without reviewing account privacy and data controls."
+    ],
+    sourceLabel: "Microsoft Designer official product and feature overview",
+    sourceUrl: "https://www.microsoft.com/en-in/microsoft-365/microsoft-designer",
+    faq: [
+      { question: "What can Microsoft Designer create?", answer: "Microsoft describes Designer for creating images, stickers, greeting cards, collages, invitations, social posts and other visual designs from text prompts." },
+      { question: "Can Microsoft Designer edit existing photos?", answer: "Yes. Its listed editing capabilities include background removal, erasing unwanted objects, resizing and other image enhancements. Exact options can vary by account and app." },
+      { question: "Is Microsoft Designer free?", answer: "Microsoft lists a free Designer experience with monthly AI credits. Usage limits and additional benefits depend on the current account and subscription." }
+    ]
+  },
+  "freepik-ai": {
+    seoTitle: "Freepik AI — Image, Video, Audio & Creative Tools | Anjal AI",
+    seoDescription: "Explore Freepik AI for image and video generation, editing, upscaling, mockups and audio workflows, with practical guidance on review and licensing.",
+    overview: "Freepik AI is part of Freepik's broader creative platform, which brings generative models, editing tools, templates and asset workflows together. Its current AI offering spans image generation and editing, video generation and editing, audio creation, upscaling, background removal, mockup creation and other creative utilities. The platform also presents model choices and reusable workflows for people who need to move from an initial idea to several kinds of finished creative assets. This makes it relevant to designers, marketers, content creators and teams producing campaign visuals or multimedia. The available models, tools and usage allowances can change, so users should confirm the current interface and plan details before building a production process around a particular feature.",
+    bestFor: [
+      "Generating visual concepts and campaign images from text prompts",
+      "Editing existing images and creating variations from reference assets",
+      "Producing short video clips and adapting visual material for social content",
+      "Upscaling images, removing backgrounds and preparing mockups",
+      "Combining creative assets and repeatable workflows in one workspace"
+    ],
+    workflow: [
+      "Define the asset needed, its destination, aspect ratio, audience and commercial-use requirements.",
+      "Choose the relevant image, video, audio or editing tool and review which model is selected.",
+      "Write a specific prompt with subject, composition, style, lighting and constraints; add references only when you have rights to use them.",
+      "Generate alternatives, compare outputs and refine the strongest result with editing or enhancement tools.",
+      "Before publishing, inspect artifacts, text, trademarks and likenesses, and confirm the license that applies to the asset and intended use."
+    ],
+    considerations: [
+      "Freepik combines multiple tools and models; capabilities, credits and access can differ by model and subscription.",
+      "Generated media can contain artifacts, inaccurate text or unintended similarities and needs human review.",
+      "Commercial permissions depend on the current license, asset type, subscription and intended use; verify the terms for each project.",
+      "Check rights and consent for uploaded reference images, recognizable people, logos, music and other third-party material."
+    ],
+    sourceLabel: "Freepik official AI platform overview",
+    sourceUrl: "https://www.freepik.com/ai",
+    faq: [
+      { question: "What tools are included in Freepik AI?", answer: "Freepik's AI platform currently presents image, video and audio generation alongside editing, upscaling, background removal, mockups and other creative tools." },
+      { question: "Can Freepik AI be used for video creation?", answer: "Yes. Freepik lists video generation and editing tools, although available models, output options and usage limits depend on the current plan." },
+      { question: "Can I use Freepik AI outputs commercially?", answer: "Commercial use depends on Freepik's current license, subscription and the asset or model involved. Review the applicable terms before publishing client work or advertisements." }
+    ]
+  },
+  "krea": {
+    seoTitle: "Krea AI — Real-Time Image, Video & Creative Editing | Anjal AI",
+    seoDescription: "Explore Krea for AI image and video generation, real-time rendering, generative editing and upscaling, with workflows for creative teams.",
+    overview: "Krea is a creative AI platform for generating, editing and enhancing visual content. Its current product pages present image generation, video generation, real-time visual rendering, generative editing, image and video upscaling, and access to multiple creative models. Krea also describes workflows for training or adapting a visual style with reference material and tools for making targeted changes to an image. These capabilities make it useful for designers and creators who want to explore concepts quickly, iterate on a visual direction and refine assets without moving between many separate applications. Model availability and generation costs can differ, so the model and usage details should be checked inside the product before starting a large project.",
+    bestFor: [
+      "Exploring visual concepts with text-to-image generation and real-time iteration",
+      "Creating or extending video concepts from prompts and reference images",
+      "Making targeted edits to images with generative editing tools",
+      "Improving image or video resolution with upscaling workflows",
+      "Developing consistent visual directions from approved reference material"
+    ],
+    workflow: [
+      "Choose the output type first: a still image, a video clip, an edit to an existing asset or an upscale.",
+      "Select a model suited to the visual style and level of control required, and check its displayed generation cost.",
+      "Write a prompt that describes subject, composition, camera, lighting, style and any details that must remain consistent.",
+      "Iterate in small steps, using reference images or region-specific edits when available and authorized.",
+      "Review the final asset at its intended size and frame rate, then confirm usage rights and export settings before publishing."
+    ],
+    considerations: [
+      "Krea offers multiple models and tools, so output quality, speed, duration and credit use vary by workflow.",
+      "Real-time previews and generated media may differ from the final rendered output; inspect exports before delivery.",
+      "Reference-based generation does not grant rights to use someone else's image, identity, artwork or brand.",
+      "Check current plan limits, model availability, privacy controls and commercial-use terms before using Krea for client or production work."
+    ],
+    sourceLabel: "Krea official creative platform and product overview",
+    sourceUrl: "https://www.krea.ai/",
+    faq: [
+      { question: "What can Krea AI do?", answer: "Krea presents tools for AI image and video generation, real-time rendering, generative image editing and image or video enhancement." },
+      { question: "Does Krea support real-time image generation?", answer: "Yes. Krea describes real-time visual generation and iteration as part of its creative toolset. The exact controls and available models can change." },
+      { question: "Can Krea upscale videos?", answer: "Krea lists video upscaling among its enhancement tools. Check the current output resolution, frame-rate options and plan limits in the product." }
+    ]
+  }
+});
