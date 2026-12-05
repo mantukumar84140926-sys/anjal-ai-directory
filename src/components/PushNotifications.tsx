@@ -89,20 +89,9 @@ export function PushNotifications() {
     }
   };
 
-  if (enabled) {
-    return <div className="fixed bottom-4 left-4 right-4 z-[100] mx-auto max-w-xl rounded-2xl border border-teal/30 bg-white p-4 shadow-2xl dark:bg-surface-dark">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="rounded-xl bg-teal/10 p-2 text-teal"><Bell className="h-5 w-5" /></span>
-          <div><p className="text-sm font-bold">New AI tool alerts are on</p><p className="text-xs text-slate">You'll hear when verified tools are published.</p></div>
-        </div>
-        <button type="button" onClick={toggle} disabled={busy} className="shrink-0 rounded-full border border-line px-3 py-2 text-xs font-semibold dark:border-line-dark">
-          {busy ? "Please wait" : "Turn off"}
-        </button>
-      </div>
-      {message && <p role="status" aria-live="polite" className="mt-2 text-xs text-slate">{message}</p>}
-    </div>;
-  }
+  // Once subscribed, keep the notification prompt completely off-screen.
+  // The browser subscription remains active until the visitor disables it in site settings.
+  if (enabled) return null;
 
   return <div className="fixed bottom-4 left-4 right-4 z-[100] mx-auto max-w-xl rounded-2xl border-2 border-teal/40 bg-white p-4 shadow-2xl dark:border-teal/50 dark:bg-surface-dark sm:p-5">
     <div className="flex items-start gap-3">
@@ -112,7 +101,7 @@ export function PushNotifications() {
         <p className="mt-1 text-xs leading-5 text-slate">Allow notifications and we'll tell you whenever a newly verified AI tool is published. You can turn this off anytime.</p>
       </div>
     </div>
-    <button type="button" onClick={toggle} disabled={busy || permission === "unsupported"}
+    <button type="button" onClick={toggle} disabled={busy || permission === "unsupported" || enabled}
       className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal px-4 py-3 text-sm font-bold text-white transition hover:bg-teal-700 disabled:cursor-wait disabled:opacity-60">
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}
       {busy ? "Please wait..." : permission === "denied" ? "Enable in browser settings" : "Allow notifications"}
