@@ -31,4 +31,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check function
-        run: deno check supabase/functions/ai-tool-autopilot-discover/index.ts supabase/functions/ai-tool-autopilot-verify/index.ts
+        run: deno check --config supabase/functions/ai-tool-autopilot-verify/deno.json supabase/functions/ai-tool-autopilot-discover/index.ts supabase/functions/ai-tool-autopilot-verify/index.ts
