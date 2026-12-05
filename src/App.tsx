@@ -21,7 +21,6 @@ import PromptDetail from "@/pages/PromptDetail";
 import { rankTools } from "@/lib/toolRanking";
 
 function Shell({ children }: { children: ReactNode }) {
-  const { tools } = useDirectoryTools();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   useEffect(() => { trackPageView(); }, [location.pathname]);
