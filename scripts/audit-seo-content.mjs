@@ -37,7 +37,7 @@ let noindex = 0;
 let short = 0;
 let missingCanonical = 0;
 
-if (duplicateUrls) issues.push({ slug: "sitemap", issue: \`\${duplicateUrls} duplicate URL(s)\`, words: 0 });
+if (duplicateUrls) issues.push({ slug: "sitemap", issue: duplicateUrls + " duplicate URL(s)", words: 0 });
 
 for (const slug of toolSlugs) {
   const file = path.join(dist, "tool", slug, "index.html");
@@ -53,7 +53,7 @@ for (const slug of toolSlugs) {
   const words = text ? text.split(/\s+/).length : 0;
   const hasNoindex = /<meta\s+name=["']robots["']\s+content=["'][^"']*noindex/i.test(html);
   const canonicalMatch = html.match(/<link\b(?=[^>]*\brel=["']canonical["'])(?=[^>]*\bhref=["']([^"']+)["'])[^>]*>/i);
-  const expectedCanonical = \`https://anjal-ai-directory.vercel.app/tool/\${encodeURIComponent(slug)}\`;
+  const expectedCanonical = "https://anjal-ai-directory.vercel.app/tool/" + encodeURIComponent(slug);
 
   if (hasNoindex) {
     noindex++;
@@ -80,9 +80,9 @@ console.log("[SEO content audit] Missing/incorrect canonical:", missingCanonical
 if (issues.length) {
   console.log("[SEO content audit] First 40 issues:");
   for (const issue of issues.slice(0, 40)) {
-    console.log(\` - /\${issue.slug}: \${issue.issue} (words: \${issue.words})\`);
+    console.log(" - /" + issue.slug + ": " + issue.issue + " (words: " + issue.words + ")");
   }
-  throw new Error(\`SEO indexability gate failed: \${issues.length} issue(s), \${short} short indexable page(s), \${missing} missing HTML, \${missingCanonical} canonical issue(s), \${noindex} noindex sitemap page(s).\`);
+  throw new Error("SEO indexability gate failed: " + issues.length + " issue(s), " + short + " short indexable page(s), " + missing + " missing HTML, " + missingCanonical + " canonical issue(s), " + noindex + " noindex sitemap page(s).");
 }
 
 console.log("[SEO content audit] PASS: every sitemap tool page has at least 180 rendered words, a self-canonical and indexable robots directives.");
