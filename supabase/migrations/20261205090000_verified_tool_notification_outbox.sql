@@ -20,7 +20,8 @@ as $$
 begin
   if new.verification_status = 'verified'
      and new.publication_status = 'published'
-     and (old.verification_status is distinct from 'verified'
+     and (tg_op = 'INSERT'
+          or old.verification_status is distinct from 'verified'
           or old.publication_status is distinct from 'published') then
     insert into public.ai_tool_publish_notification_outbox (discovery_id)
     values (new.id)
@@ -34,5 +35,5 @@ revoke all on function public.enqueue_ai_tool_publish_notification() from public
 
 drop trigger if exists ai_tool_publish_notification_enqueue on public.ai_tool_discoveries;
 create trigger ai_tool_publish_notification_enqueue
-after update of verification_status, publication_status on public.ai_tool_discoveries
+after insert or update of verification_status, publication_status on public.ai_tool_discoveries
 for each row execute function public.enqueue_ai_tool_publish_notification();
