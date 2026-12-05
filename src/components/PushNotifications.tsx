@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, BellOff, Loader2 } from "lucide-react";
+import { Bell, Loader2 } from "lucide-react";
 import { backendConfigured, supabase } from "@/lib/supabase";
 
 function decodeVapidKey(value: string): ArrayBuffer {
