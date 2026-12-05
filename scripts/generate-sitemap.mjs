@@ -22,7 +22,7 @@ const uniqueSlugs = [...new Set(slugs)].filter(slug => !excludedToolSlugs.has(sl
 // until their descriptions, use cases, workflow and source information are completed.
 const profilesSource = fs.readFileSync(path.join(root, "src", "data", "toolProfiles.ts"), "utf8");
 const profileSlugs = new Set(
-  [...profilesSource.matchAll(/^  (?:"([^"]+)"|([a-z0-9-]+)):\s*\\{/gm)]
+  [...profilesSource.matchAll(/^  (?:"([^"]+)"|([a-z0-9-]+)):\s*\{/gm)]
     .map(match => match[1] || match[2])
 );
 const indexableToolSlugs = uniqueSlugs.filter(slug => profileSlugs.has(slug));
