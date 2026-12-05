@@ -1490,7 +1490,10 @@ const categoryToolLabels = {
   "research": "Research",
   "other": "AI"
 };
-const nonIndexableSlugs = new Set(["atonce","experai","cheatography"]);
+const nonIndexableSlugs = new Set([
+  "atonce", "experai", "cheatography",
+  ...catalog.filter(tool => !curatedToolProfiles[tool.slug] && tool.slug !== "perplexity-ai").map(tool => tool.slug)
+]);
 const listingNotices = {
   "atonce": "The listed official website returned a not-found response during the latest review. Anjal AI could not verify a current product, features or availability. This entry is retained for reference only and is excluded from search indexing until the provider information can be confirmed.",
   "experai": "The listed official domain currently provides no readable product information, and the earlier AI-expert listing could not be verified as an active product. Anjal AI is not making current feature or availability claims; this entry is excluded from search indexing pending verification.",
