@@ -84,9 +84,8 @@ console.log("[SEO content audit] Sitemap URLs:", sitemapUrls.length);
 console.log("[SEO content audit] Sitemap tool URLs:", toolSlugs.length);
 console.log("[SEO content audit] All prerendered tool pages checked:", checked);
 console.log("[SEO content audit] Indexable prerendered tool pages:", indexablePages);
-console.log("[SEO content audit] Prerendered tool pages checked:", checked);
 console.log("[SEO content audit] Missing HTML:", missing);
-console.log("[SEO content audit] Noindex pages in sitemap:", noindex);
+console.log("[SEO content audit] Noindex pages excluded from sitemap:", noindex);
 console.log("[SEO content audit] Indexable pages below 180 rendered words:", short);
 console.log("[SEO content audit] Missing/incorrect canonical:", missingCanonical);
 
@@ -98,4 +97,4 @@ if (issues.length) {
   throw new Error("SEO indexability gate failed: " + issues.length + " issue(s), " + short + " short indexable page(s), " + missing + " missing HTML, " + missingCanonical + " canonical issue(s), " + noindex + " noindex sitemap page(s).");
 }
 
-console.log("[SEO content audit] PASS: every sitemap tool page has at least 180 rendered words, a self-canonical and indexable robots directives.");
+console.log("[SEO content audit] PASS: every indexable prerendered tool page has at least 180 rendered words and a self-canonical; noindex pages are excluded from the sitemap.");
