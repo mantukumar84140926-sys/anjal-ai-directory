@@ -1586,7 +1586,7 @@ ${featureSection}
       const jsonLd = { "@context": "https://schema.org", "@type": "SoftwareApplication", name: tool.name, description, url: tool.website, applicationCategory: categoryName, operatingSystem: "Web", isPartOf: { "@type": "WebSite", name: "Anjal AI", url: origin }, mainEntityOfPage: { "@type": "WebPage", "@id": canonical }, ...(tool.verified_at ? { dateModified: tool.verified_at } : {}) };
       const out = path.join(dist, "tool", tool.slug, "index.html");
       fs.mkdirSync(path.dirname(out), { recursive: true });
-      fs.writeFileSync(out, render({ title, description, canonical, body, jsonLd }));
+      fs.writeFileSync(out, render({ title, description, canonical, body, jsonLd, robots: "noindex,follow" }));
       autopilotPrerendered++;
     }
   } catch (error) {
