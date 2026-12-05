@@ -36,14 +36,23 @@ let missing = 0;
 let noindex = 0;
 let short = 0;
 let missingCanonical = 0;
+let indexablePages = 0;
+const sitemapToolSet = new Set(toolSlugs);
 
 if (duplicateUrls) issues.push({ slug: "sitemap", issue: duplicateUrls + " duplicate URL(s)", words: 0 });
 
-for (const slug of toolSlugs) {
-  const file = path.join(dist, "tool", slug, "index.html");
+const toolRoot = path.join(dist, "tool");
+const toolDirs = fs.existsSync(toolRoot)
+  ? fs.readdirSync(toolRoot, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name)
+  : [];
+
+for (const slug of toolDirs) {
+  const file = path.join(toolRoot, slug, "index.html");
   if (!fs.existsSync(file)) {
-    missing++;
-    issues.push({ slug, issue: "missing prerendered HTML", words: 0 });
+    if (sitemapToolSet.has(slug)) {
+      missing++;
+      issues.push({ slug, issue: "missing prerendered HTML", words: 0 });
+    }
     continue;
   }
 
@@ -57,20 +66,24 @@ for (const slug of toolSlugs) {
 
   if (hasNoindex) {
     noindex++;
-    issues.push({ slug, issue: "noindex page included in sitemap", words });
+    if (sitemapToolSet.has(slug)) issues.push({ slug, issue: "noindex page included in sitemap", words });
+    continue;
+  }
+
+  indexablePages++;
+  if (words < 180) {
+    short++;
+    issues.push({ slug, issue: "low rendered text (<180 words)", words });
   }
   if (!canonicalMatch || canonicalMatch[1] !== expectedCanonical) {
     missingCanonical++;
     issues.push({ slug, issue: "missing or incorrect self-canonical", words });
   }
-  if (!hasNoindex && words < 180) {
-    short++;
-    issues.push({ slug, issue: "low rendered text (<180 words)", words });
-  }
 }
-
 console.log("[SEO content audit] Sitemap URLs:", sitemapUrls.length);
 console.log("[SEO content audit] Sitemap tool URLs:", toolSlugs.length);
+console.log("[SEO content audit] All prerendered tool pages checked:", checked);
+console.log("[SEO content audit] Indexable prerendered tool pages:", indexablePages);
 console.log("[SEO content audit] Prerendered tool pages checked:", checked);
 console.log("[SEO content audit] Missing HTML:", missing);
 console.log("[SEO content audit] Noindex pages in sitemap:", noindex);
