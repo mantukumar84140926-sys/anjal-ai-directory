@@ -99,7 +99,7 @@ export function PushNotifications() {
         <p className="mt-1 text-xs leading-5 text-slate">Allow notifications and we'll tell you whenever a newly verified AI tool is published. You can turn this off anytime.</p>
       </div>
     </div>
-    <button type="button" onClick={toggle} disabled={busy || permission === "unsupported"}
+    <button type="button" onClick={toggle} disabled={busy || permission === "unsupported" || enabled}
       className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal px-4 py-3 text-sm font-bold text-white transition hover:bg-teal-700 disabled:cursor-wait disabled:opacity-60">
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}
       {busy ? "Please wait..." : permission === "denied" ? "Enable in browser settings" : "Allow notifications"}
