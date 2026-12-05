@@ -1477,7 +1477,9 @@ const titleOverrides = {
   "udio": "Udio — AI Music Generator | Anjal AI",
   "subpals": "SubPals — YouTube Creator Tools | Anjal AI",
   "digital-first-ai": "DFIRST AI (formerly Digital First AI) | Anjal AI",
-  "chatiq": "ChatIQ — AI Customer Support Chatbot | Anjal AI"
+  "chatiq": "ChatIQ — AI Customer Support Chatbot | Anjal AI",
+  "perplexity": "Perplexity AI Review: Search, Deep Research & Citations | Anjal AI",
+  "surfer-ai": "Surfer SEO Review: Content Editor, AI Tracker & Pricing | Anjal AI"
 };
 const categoryToolLabels = {
   "ai-assistants": "AI Assistant",
@@ -1516,7 +1518,7 @@ for (const tool of catalog) {
   const profile = curatedToolProfiles[tool.slug] || (tool.slug === "perplexity-ai" ? curatedToolProfiles.perplexity : null) || (tool.name.toLowerCase() === "chatgpt" ? curatedToolProfiles.chatgpt : null);
   const rawTitle = `${tool.name} — ${categoryToolLabel} Tool | Anjal AI`;
   const title = titleOverrides[tool.slug] || profile?.seoTitle || (tool.slug === "perplexity" ? "Perplexity AI: Features, Uses & Free Search | Anjal AI" : rawTitle.length <= 60 ? rawTitle : `${tool.name} — AI Tool | Anjal AI`);
-  const description = listingDescriptions[tool.slug] || profile?.seoDescription || profileDescriptions[tool.slug] || (tool.slug === "perplexity" ? "Explore Perplexity AI for cited web research, source checking and follow-up questions. Compare use cases, limitations and official plan details." : `${tool.name} is an AI tool listed in Anjal AI under ${categoryName}. Explore its official website, category and directory information.`);
+  const description = listingDescriptions[tool.slug] || (tool.slug === "perplexity" ? "Explore Perplexity AI Search, Pro Search and Deep Research. See how its cited answers work, when to use it, key limitations and official plan information." : tool.slug === "surfer-ai" ? "Compare Surfer SEO features including Content Editor, Surfer AI, keyword research, Content Audit and AI Tracker. Explore practical workflows, limitations and official product details." : profile?.seoDescription || profileDescriptions[tool.slug] || (tool.slug === "perplexity" ? "Explore Perplexity AI for cited web research, source checking and follow-up questions. Compare use cases, limitations and official plan details." : `${tool.name} is an AI tool listed in Anjal AI under ${categoryName}. Explore its official website, category and directory information.`);
   const related = catalog.filter(x => x.slug !== tool.slug && categoryForTool(x) === category).slice(0, 8);
   const relatedLinks = related.map(x => `<li><a href="/tool/${encodeURIComponent(x.slug)}">${escapeHtml(x.name)}</a></li>`).join("");
   const profileSections = profile ? `<section><h2>About ${escapeHtml(tool.name)}</h2><p>${escapeHtml(profile.overview)}</p></section>
