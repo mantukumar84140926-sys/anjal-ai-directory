@@ -1490,7 +1490,10 @@ const categoryToolLabels = {
   "research": "Research",
   "other": "AI"
 };
-const nonIndexableSlugs = new Set(["atonce","experai","cheatography"]);
+const nonIndexableSlugs = new Set([
+  "atonce", "experai", "cheatography",
+  ...catalog.filter(tool => !curatedToolProfiles[tool.slug]).map(tool => tool.slug)
+]);
 const listingNotices = {
   "atonce": "The listed official website returned a not-found response during the latest review. Anjal AI could not verify a current product, features or availability. This entry is retained for reference only and is excluded from search indexing until the provider information can be confirmed.",
   "experai": "The listed official domain currently provides no readable product information, and the earlier AI-expert listing could not be verified as an active product. Anjal AI is not making current feature or availability claims; this entry is excluded from search indexing pending verification.",
@@ -1552,10 +1555,11 @@ if (supabaseUrl && supabaseKey) {
       const slug = String(row.slug || "");
       const name = String(row.name || "").trim();
       const description = String(row.seo_description || row.short_description || "").trim();
+      const features = Array.isArray(row.features) ? row.features.filter(value => typeof value === "string" && value.trim()).slice(0, 8) : [];
       let website;
       try { website = new URL(row.official_url); } catch { continue; }
       const domain = website.hostname.replace(/^www\./, "").toLowerCase();
-      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !name || website.protocol !== "https:" || description.length < 45 || knownSlugs.has(slug) || knownDomains.has(domain)) continue;
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !name || website.protocol !== "https:" || description.length < 120 || features.length < 3 || knownSlugs.has(slug) || knownDomains.has(domain)) continue;
       knownSlugs.add(slug); knownDomains.add(domain);
       eligible.push({ ...row, slug, name, description, website: website.toString() });
     }
