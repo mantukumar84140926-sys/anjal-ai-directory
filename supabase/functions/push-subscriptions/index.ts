@@ -28,6 +28,19 @@ Deno.serve(async (req: Request) => {
       return json({ vapidPublicKey: data.vapid_public_key });
     }
 
+    if (body.action === "status") {
+      if (typeof body.endpoint !== "string" || !body.endpoint.startsWith("https://")) {
+        return json({ error: "Invalid endpoint" }, 400);
+      }
+      const { data, error } = await admin.from("push_subscriptions")
+        .select("endpoint")
+        .eq("endpoint", body.endpoint)
+        .eq("enabled", true)
+        .maybeSingle();
+      if (error) throw error;
+      return json({ subscribed: Boolean(data) });
+    }
+
     if (body.action === "subscribe") {
       const sub = body.subscription;
       if (!sub?.endpoint || typeof sub.endpoint !== "string" ||
