@@ -21,12 +21,23 @@ export function PushNotifications() {
       return;
     }
     setPermission(Notification.permission);
-    if (!( "serviceWorker" in navigator)) return;
+    if (!("serviceWorker" in navigator) || !backendConfigured || !supabase) return;
     let alive = true;
     navigator.serviceWorker.getRegistration().then(async (registration) => {
       const subscription = await registration?.pushManager.getSubscription();
-      if (alive) setEnabled(Boolean(subscription));
-    }).catch(() => undefined);
+      if (!subscription || !supabase) {
+        if (alive) setEnabled(false);
+        return;
+      }
+      // Only hide this prompt when this exact endpoint is registered with Anjal AI.
+      // Other push providers can share the browser's service-worker registration.
+      const { data, error } = await supabase.functions.invoke("push-subscriptions", {
+        body: { action: "status", endpoint: subscription.endpoint },
+      });
+      if (alive) setEnabled(!error && data?.subscribed === true);
+    }).catch(() => {
+      if (alive) setEnabled(false);
+    });
     return () => { alive = false; };
   }, []);
 
@@ -44,13 +55,20 @@ export function PushNotifications() {
       const registration = await navigator.serviceWorker.register("/sw.js");
       const existing = await registration.pushManager.getSubscription();
       if (existing) {
+        const { data, error: statusError } = await supabase.functions.invoke("push-subscriptions", {
+          body: { action: "status", endpoint: existing.endpoint },
+        });
+        if (statusError) throw statusError;
+        if (data?.subscribed !== true) {
+          throw new Error("Another push service is already using this browser subscription. It has not been changed. Manage that service in your browser settings before enabling Anjal AI alerts.");
+        }
         const { error } = await supabase.functions.invoke("push-subscriptions", {
           body: { action: "unsubscribe", endpoint: existing.endpoint },
         });
         if (error) throw error;
         await existing.unsubscribe();
         setEnabled(false);
-        setMessage("Notifications turned off.");
+        setMessage("Anjal AI notifications turned off.");
         return;
       }
 
@@ -89,8 +107,6 @@ export function PushNotifications() {
     }
   };
 
-  // Once subscribed, keep the notification prompt completely off-screen.
-  // The browser subscription remains active until the visitor disables it in site settings.
   if (enabled) return null;
 
   return <div className="fixed bottom-4 left-4 right-4 z-[100] mx-auto max-w-xl rounded-2xl border-2 border-teal/40 bg-white p-4 shadow-2xl dark:border-teal/50 dark:bg-surface-dark sm:p-5">
@@ -101,7 +117,7 @@ export function PushNotifications() {
         <p className="mt-1 text-xs leading-5 text-slate">Allow notifications and we'll tell you whenever a newly verified AI tool is published. You can turn this off anytime.</p>
       </div>
     </div>
-    <button type="button" onClick={toggle} disabled={busy || permission === "unsupported" || enabled}
+    <button type="button" onClick={toggle} disabled={busy || permission === "unsupported"}
       className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal px-4 py-3 text-sm font-bold text-white transition hover:bg-teal-700 disabled:cursor-wait disabled:opacity-60">
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}
       {busy ? "Please wait..." : permission === "denied" ? "Enable in browser settings" : "Allow notifications"}
