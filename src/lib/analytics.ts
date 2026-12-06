@@ -1,5 +1,12 @@
 import { supabase } from "./supabase";
 
+declare global {
+  interface Window {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
 export async function track(event: string, toolSlug?: string, metadata: Record<string, unknown> = {}) {
   if (!supabase) return;
   try {
@@ -15,6 +22,23 @@ export async function track(event: string, toolSlug?: string, metadata: Record<s
   }
 }
 
-export function trackPageView() { void track("page_view"); }
-export function trackToolView(slug: string) { void track("tool_view", slug); }
-export function trackToolClick(slug: string) { void track("tool_click", slug); }
+export function trackPageView() {
+  if (typeof window.gtag === "function") {
+    window.gtag("event", "page_view", {
+      page_title: document.title,
+      page_location: window.location.href,
+      page_path: `${window.location.pathname}${window.location.search}`,
+    });
+  }
+  void track("page_view");
+}
+
+export function trackToolView(slug: string) {
+  if (typeof window.gtag === "function") window.gtag("event", "view_item", { item_id: slug, item_category: "AI tool" });
+  void track("tool_view", slug);
+}
+
+export function trackToolClick(slug: string) {
+  if (typeof window.gtag === "function") window.gtag("event", "select_content", { content_type: "AI tool", item_id: slug });
+  void track("tool_click", slug);
+}
