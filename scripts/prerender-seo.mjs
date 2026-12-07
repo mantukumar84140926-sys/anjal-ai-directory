@@ -42,7 +42,7 @@ const normalizeName = value => String(value || "").toLowerCase().replace(/[^a-z0
 const normalizeUrl = value => {
   try {
     const url = new URL(String(value || ""));
-    return (url.hostname + url.pathname).toLowerCase().replace(/\\/+$/, "");
+    return (url.hostname + url.pathname).toLowerCase().replace(/\/+$/, "");
   } catch {
     return String(value || "").toLowerCase().trim();
   }
