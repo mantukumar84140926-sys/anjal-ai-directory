@@ -37,8 +37,28 @@ for (const file of fs.readdirSync(catalogDir).filter(f => f.endsWith(".ts")).sor
   const text = fs.readFileSync(path.join(catalogDir, file), "utf8");
   entries.push(...JSON.parse(text.replace(/^export default /, "").replace(/;\s*$/, "")));
 }
-const catalog = [...new Map(entries.filter(x => x?.slug).map(x => [x.slug, x])).values()];
-if (catalog.length !== 1000) throw new Error(`Expected 1000 catalog entries, found ${catalog.length}`);
+// Match the live directory's de-duplication rules so prerendered pages and visible counts agree.
+const normalizeName = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const normalizeUrl = value => {
+  try {
+    const url = new URL(String(value || ""));
+    return (url.hostname + url.pathname).toLowerCase().replace(/\\/+$/, "");
+  } catch {
+    return String(value || "").toLowerCase().trim();
+  }
+};
+const seenNames = new Set();
+const seenUrls = new Set();
+const catalog = entries.filter(item => {
+  if (!item?.slug) return false;
+  const name = normalizeName(item.name);
+  const url = normalizeUrl(item.website);
+  if (!name || !url || seenNames.has(name) || seenUrls.has(url)) return false;
+  seenNames.add(name);
+  seenUrls.add(url);
+  return true;
+});
+if (catalog.length < 900) throw new Error(`Unexpectedly small de-duplicated catalog: ${catalog.length} entries`);
 
 function setHeadTag(html, tagName, attribute, value, replacement) {
   const marker = `${attribute}="${value}"`;
@@ -110,8 +130,8 @@ function render({ title, description, canonical, body, jsonLd, robots = "index,f
 const categories = [...new Set(catalog.map(x => mapCategory(x.category)))];
 
 // Prerender the homepage so crawlers receive meaningful HTML before React loads.
-const homeTitle = "Anjal AI — 1,000 AI Tools & 5,000 Prompts";
-const homeDescription = "Explore 1,000 AI tools and 5,000 ready-to-use prompts for writing, coding, design, research, education and productivity. Find the right tool or prompt.";
+const homeTitle = `Anjal AI — ${catalog.length} AI Tools & 5,000 Prompts`;
+const homeDescription = `Explore ${catalog.length} AI tools and 5,000 ready-to-use prompts for writing, coding, design, research, education and productivity. Find the right tool or prompt.`;
 const homeCategoryLinks = categories.map(category => `<li><a href="/category/${category}">${escapeHtml(categoryNames[category] || "Other")}</a></li>`).join("");
 const featuredToolSlugs = [
   "chatgpt", "claude", "google-gemini", "perplexity", "midjourney", "cursor",
@@ -130,7 +150,7 @@ const homeToolLinks = featuredTools.map(tool => `<li><a href="/tool/${encodeURIC
 const homeBody = `<main>
 <header>
 <h1>Find the right AI tool or prompt</h1>
-<p>Anjal AI brings together 1,000 AI tools and 5,000 practical prompts for research, writing, coding, design, education, marketing, image and video creation, audio and everyday productivity. Start with the task you want to complete, compare relevant options, and use the provider's official website to confirm current features, pricing and terms.</p>
+<p>Anjal AI brings together ${catalog.length} AI tools and 5,000 practical prompts for research, writing, coding, design, education, marketing, image and video creation, audio and everyday productivity. Start with the task you want to complete, compare relevant options, and use the provider's official website to confirm current features, pricing and terms.</p>
 <p><a href="/finder">Find an AI tool</a> · <a href="/prompts">Browse the Prompt Finder</a></p>
 </header>
 <section>
@@ -175,7 +195,7 @@ fs.writeFileSync(path.join(dist, "index.html"), render({title:homeTitle,descript
 
 // Prerender the AI Tool Finder and legal pages so direct crawls receive route-specific HTML.
 const finderTitle = "AI Tool Finder — Find the Best AI Tool | Anjal AI";
-const finderDescription = "Compare AI tools by task, workflow, features, pricing, privacy and practical fit. Explore 1,000 AI tools and free prompts with Anjal AI.";
+const finderDescription = `Compare AI tools by task, workflow, features, pricing, privacy and practical fit. Explore ${catalog.length} AI tools and free prompts with Anjal AI.`;
 const finderCategoryLinks = categories.map(category => `<li><a href="/category/${category}">${escapeHtml(categoryNames[category] || "Other")} AI tools</a></li>`).join("");
 const finderBody = `<main><nav><a href="/">Anjal AI</a> → <strong>AI Tool Finder</strong></nav>
 <h1>Find the right AI tool for your task</h1>
@@ -1660,7 +1680,7 @@ for (const tool of catalog) {
 <section><h2>Things to check before relying on it</h2><ul>${profile.considerations.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul></section>
 ${profile.faq ? `<section><h2>Frequently asked questions about ${escapeHtml(tool.name)}</h2>${profile.faq.map(item => `<h3>${escapeHtml(item.question)}</h3><p>${escapeHtml(item.answer)}</p>`).join("")}</section>` : ""}
 <section><h2>Official product information</h2><p>Confirm current features, availability and terms with the provider: <a href="${escapeHtml(profile.sourceUrl)}" rel="nofollow noopener">${escapeHtml(profile.sourceLabel)}</a>${profile.planGuideUrl ? ` and <a href="${escapeHtml(profile.planGuideUrl)}" rel="nofollow noopener">its official plan guide</a>` : ""}.</p></section>` : "";;
-  const body = `<main><nav><a href="/">AI Tools</a> → <a href="/category/${category}">${escapeHtml(categoryName)}</a> → <strong>${escapeHtml(tool.name)}</strong></nav><h1>${escapeHtml(tool.name)}</h1><p>${escapeHtml(description)}</p>${profileSections}${listingNotices[tool.slug] ? `<section><h2>Listing status</h2><p>${escapeHtml(listingNotices[tool.slug])}</p></section>` : ""}<h2>Directory profile</h2><ul><li>Category: <a href="/category/${category}">${escapeHtml(categoryName)}</a></li><li>Platform: Web</li><li>Official website: <a href="${escapeHtml(tool.website)}" rel="nofollow">${escapeHtml(tool.name)}</a></li><li>Commercial details: not verified unless explicitly marked.</li></ul><h2>Related AI tools</h2><ul>${relatedLinks}</ul><p><a href="/finder">Use AI Tool Finder</a> · <a href="/">Browse all 1000 AI tools</a></p></main>`;
+  const body = `<main><nav><a href="/">AI Tools</a> → <a href="/category/${category}">${escapeHtml(categoryName)}</a> → <strong>${escapeHtml(tool.name)}</strong></nav><h1>${escapeHtml(tool.name)}</h1><p>${escapeHtml(description)}</p>${profileSections}${listingNotices[tool.slug] ? `<section><h2>Listing status</h2><p>${escapeHtml(listingNotices[tool.slug])}</p></section>` : ""}<h2>Directory profile</h2><ul><li>Category: <a href="/category/${category}">${escapeHtml(categoryName)}</a></li><li>Platform: Web</li><li>Official website: <a href="${escapeHtml(tool.website)}" rel="nofollow">${escapeHtml(tool.name)}</a></li><li>Commercial details: not verified unless explicitly marked.</li></ul><h2>Related AI tools</h2><ul>${relatedLinks}</ul><p><a href="/finder">Use AI Tool Finder</a> · <a href="/">Browse all ${catalog.length} AI tools</a></p></main>`;
   const jsonLd = {"@context":"https://schema.org","@type":"SoftwareApplication",name:tool.name,description,url:tool.website,applicationCategory:categoryName,operatingSystem:"Web",isPartOf:{"@type":"WebSite",name:"Anjal AI",url:origin},mainEntityOfPage:{"@type":"WebPage","@id":canonical},sameAs:[tool.website]};
   const out = path.join(dist, "tool", tool.slug, "index.html");
   fs.mkdirSync(path.dirname(out), { recursive: true });
