@@ -276,8 +276,8 @@ for (const category of Object.keys(categoryNames)) {
 
 const curatedToolProfiles = {
   perplexity: {
-    seoTitle: "Perplexity AI: Search & Deep Research | Anjal AI",
-    seoDescription: "Explore Perplexity AI's cited web search, Pro Search and Deep Research. Compare research features, practical uses and official plan details.",
+    seoTitle: "Perplexity AI Search & Research Tool | Anjal AI",
+    seoDescription: "Discover Perplexity AI search, cited answers and Deep Research. Explore research uses, source-checking tips, limitations and official plan details.",
     overview: "Perplexity is an AI answer engine designed around web research. It searches the web and presents synthesized answers with links to sources, so readers can inspect the material behind a response. Its official product information also describes deeper research workflows and access to multiple AI models; exact options can vary by plan and product updates.",
     bestFor: ["Starting research on a topic and collecting source links", "Comparing claims across multiple webpages before making a decision", "Building a first-pass summary that you can verify against original sources", "Following up on an answer to explore a narrower question"],
     workflow: ["Write a focused question and include a date range, location or audience when relevant.", "Open the cited pages rather than relying only on the generated summary.", "Check whether the source is primary, current and directly relevant to the claim.", "Ask a follow-up that tests uncertainty or requests a comparison table.", "Save useful source URLs and independently verify important facts."],
@@ -380,8 +380,8 @@ const curatedToolProfiles = {
     "sourceUrl": "https://www.chatiq.ai/"
   },
   "surfer-ai": {
-    seoTitle: "Surfer SEO: Content Optimization & AI Visibility | Anjal AI",
-    seoDescription: "Explore Surfer SEO for keyword research, content optimization, audits and AI visibility tracking. Compare workflows, features and official plans.",
+    seoTitle: "Surfer SEO Tool: Content Optimization & AI Search | Anjal AI",
+    seoDescription: "Explore Surfer SEO for content optimization, keyword research, Content Audit and AI visibility. See practical workflows, limits and official product details.",
     "overview": "Surfer is an SEO and AI search visibility platform that combines content research, writing and optimization with monitoring for how brands appear in AI-generated answers. Its official product information describes tools such as Content Editor, Surfer AI, Content Audit, Topical Map, keyword research and AI Tracker. Teams can use it to plan content, improve existing pages and monitor visibility across supported search and AI surfaces.",
     "bestFor": [
       "Planning topic clusters and content briefs from keyword and competitor research",
@@ -1478,8 +1478,8 @@ const titleOverrides = {
   "subpals": "SubPals — YouTube Creator Tools | Anjal AI",
   "digital-first-ai": "DFIRST AI (formerly Digital First AI) | Anjal AI",
   "chatiq": "ChatIQ — AI Customer Support Chatbot | Anjal AI",
-  "perplexity": "Perplexity AI Review: Search, Deep Research & Citations | Anjal AI",
-  "surfer-ai": "Surfer SEO Review: Content Editor, AI Tracker & Pricing | Anjal AI"
+  "perplexity": "Perplexity AI Search & Research Tool | Anjal AI",
+  "surfer-ai": "Surfer SEO Tool: Content Optimization & AI Search | Anjal AI"
 };
 const categoryToolLabels = {
   "ai-assistants": "AI Assistant",
@@ -1651,7 +1651,7 @@ for (const tool of catalog) {
   const profile = curatedToolProfiles[tool.slug] || (tool.slug === "perplexity-ai" ? curatedToolProfiles.perplexity : null) || (tool.name.toLowerCase() === "chatgpt" ? curatedToolProfiles.chatgpt : null);
   const rawTitle = `${tool.name} — ${categoryToolLabel} Tool | Anjal AI`;
   const title = titleOverrides[tool.slug] || profile?.seoTitle || (tool.slug === "perplexity" ? "Perplexity AI: Features, Uses & Free Search | Anjal AI" : rawTitle.length <= 60 ? rawTitle : `${tool.name} — AI Tool | Anjal AI`);
-  const description = listingDescriptions[tool.slug] || (tool.slug === "perplexity" ? "Explore Perplexity AI Search, Pro Search and Deep Research. See how its cited answers work, when to use it, key limitations and official plan information." : tool.slug === "surfer-ai" ? "Compare Surfer SEO features including Content Editor, Surfer AI, keyword research, Content Audit and AI Tracker. Explore practical workflows, limitations and official product details." : profile?.seoDescription || profileDescriptions[tool.slug] || `${tool.name} is an AI tool listed in Anjal AI under ${categoryName}. Explore its official website, category and directory information.`);
+  const description = listingDescriptions[tool.slug] || (tool.slug === "perplexity" ? "Discover Perplexity AI search, cited answers and Deep Research. Explore research uses, source-checking tips, limitations and official plan details." : tool.slug === "surfer-ai" ? "Explore Surfer SEO for content optimization, keyword research, Content Audit and AI visibility. See practical workflows, limits and official product details." : profile?.seoDescription || profileDescriptions[tool.slug] || `${tool.name} is an AI tool listed in Anjal AI under ${categoryName}. Explore its official website, category and directory information.`);
   const related = catalog.filter(x => x.slug !== tool.slug && categoryForTool(x) === category).slice(0, 8);
   const relatedLinks = related.map(x => `<li><a href="/tool/${encodeURIComponent(x.slug)}">${escapeHtml(x.name)}</a></li>`).join("");
   const profileSections = profile ? `<section><h2>About ${escapeHtml(tool.name)}</h2><p>${escapeHtml(profile.overview)}</p></section>
