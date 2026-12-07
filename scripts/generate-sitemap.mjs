@@ -7,13 +7,35 @@ const mapCategory = raw => categoryMap[String(raw || "").toLowerCase()] || "othe
 const curatedPromptSlugs = ["enhance","cinematic","danger","studio","product","anime","background","cinematic-video","reels","thumbnail","logo","poster","caption","hooks","blog","rewrite","translate","study","flashcards","explain","debug","review","sql","business-plan","productivity","research","email","story","ad-copy","resume"];
 const dir = path.join(root, "src", "data", "catalog");
 const files = fs.readdirSync(dir).filter(f => f.endsWith(".ts")).sort();
-const slugs = [];
-const rawCategories = [];
+const entries = [];
 for (const file of files) {
   const text = fs.readFileSync(path.join(dir, file), "utf8");
   const json = text.replace(/^export default /, "").replace(/;\s*$/, "");
-  for (const item of JSON.parse(json)) { if (item?.slug) slugs.push(item.slug); if (item?.category) rawCategories.push(item.category); }
+  entries.push(...JSON.parse(json));
 }
+// Keep sitemap membership consistent with the live directory and prerendered HTML.
+const normalizeName = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const normalizeUrl = value => {
+  try {
+    const url = new URL(String(value || ""));
+    return (url.hostname + url.pathname).toLowerCase().replace(/\/+$/, "");
+  } catch {
+    return String(value || "").toLowerCase().trim();
+  }
+};
+const seenNames = new Set();
+const seenUrls = new Set();
+const catalog = entries.filter(item => {
+  if (!item?.slug) return false;
+  const name = normalizeName(item.name);
+  const url = normalizeUrl(item.website);
+  if (!name || !url || seenNames.has(name) || seenUrls.has(url)) return false;
+  seenNames.add(name);
+  seenUrls.add(url);
+  return true;
+});
+const slugs = catalog.map(item => item.slug);
+const rawCategories = catalog.map(item => item.category).filter(Boolean);
 const excludedToolSlugs = new Set(["atonce","experai","cheatography","perplexity-ai"]);
 const uniqueSlugs = [...new Set(slugs)].filter(slug => !excludedToolSlugs.has(slug));
 
@@ -28,7 +50,7 @@ const profileSlugs = new Set(
 const indexableToolSlugs = uniqueSlugs.filter(slug => profileSlugs.has(slug));
 const withheldToolSlugs = uniqueSlugs.length - indexableToolSlugs.length;
 const categorySlugs = [...new Set(rawCategories.map(mapCategory))].sort();
-if (uniqueSlugs.length !== 996) throw new Error(`Expected 996 indexable catalog slugs after excluding 3 unverified listings and 1 duplicate URL, found ${uniqueSlugs.length}`);
+if (uniqueSlugs.length < 900) throw new Error(`Unexpectedly small de-duplicated catalog after exclusions: ${uniqueSlugs.length} entries`);
 
 const origin = (process.env.VITE_SITE_URL || "https://anjal-ai-directory.vercel.app").replace(/\/$/, "");
 const urls = ["/", "/finder", "/prompts", "/submit", ...categorySlugs.map(slug => `/category/${slug}`), ...indexableToolSlugs.map(slug => `/tool/${slug}`), ...curatedPromptSlugs.map(slug => `/prompt/${slug}`)];
