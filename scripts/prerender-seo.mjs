@@ -296,19 +296,21 @@ for (const category of Object.keys(categoryNames)) {
 
 const curatedToolProfiles = {
   perplexity: {
-    seoTitle: "Perplexity AI Search & Research Tool | Anjal AI",
-    seoDescription: "Discover Perplexity AI search, cited answers and Deep Research. Explore research uses, source-checking tips, limitations and official plan details.",
-    overview: "Perplexity is an AI answer engine designed around web research. It searches the web and presents synthesized answers with links to sources, so readers can inspect the material behind a response. Its official product information also describes deeper research workflows and access to multiple AI models; exact options can vary by plan and product updates.",
-    bestFor: ["Starting research on a topic and collecting source links", "Comparing claims across multiple webpages before making a decision", "Building a first-pass summary that you can verify against original sources", "Following up on an answer to explore a narrower question"],
-    workflow: ["Write a focused question and include a date range, location or audience when relevant.", "Open the cited pages rather than relying only on the generated summary.", "Check whether the source is primary, current and directly relevant to the claim.", "Ask a follow-up that tests uncertainty or requests a comparison table.", "Save useful source URLs and independently verify important facts."],
-    considerations: ["AI summaries can omit context or misread a source; citations still need to be checked.", "A cited page may not support every sentence next to its citation.", "Research depth, model choices, file features and usage limits can depend on the current plan.", "Do not enter confidential data unless the provider's current privacy terms meet your requirements."],
-    sourceLabel: "Perplexity official product overview",
-    sourceUrl: "https://www.perplexity.ai/hub",
+    seoTitle: "Perplexity AI Search & Deep Research | Anjal AI",
+    seoDescription: "Learn how Perplexity AI search works, how to check citations, use Deep Research and compare plans. Explore practical research workflows and limitations.",
+    overview: "Perplexity is an AI-powered search and answer engine built to research the web and present synthesized responses with source citations. Its official product information describes live web search, source links, multiple model options and Deep Research for longer investigations. It can be useful when you need a research starting point, a concise synthesis or a set of sources to inspect. Treat the answer as a map to evidence rather than a replacement for reading the evidence itself.",
+    bestFor: ["Finding a research starting point and collecting relevant web sources", "Comparing claims across several webpages before making a decision", "Creating a first-pass brief from a broad topic or complex question", "Exploring current topics where publication dates and source freshness matter", "Following a question into a deeper, multi-step research task"],
+    workflow: ["Turn the topic into one clear question and specify the audience, geography and date range.", "Choose a quick search for a focused fact-finding task or a deeper research workflow for a multi-part question.", "Open the cited pages and identify which are primary sources, independent reporting or commentary.", "Check publication dates and confirm that each source supports the specific claim being made.", "Ask follow-up questions about gaps, conflicting evidence and alternative explanations.", "Save the strongest original sources and write your conclusion in your own words."],
+    considerations: ["A citation does not prove that the linked page supports every sentence in an answer; inspect the source directly.", "Search coverage, model choices, file features and Deep Research limits can change by plan and product release.", "A generated summary may omit disagreement, context or important caveats from the original sources.", "Do not rely on an AI-generated citation for academic or professional work until you have opened and verified it.", "Review current privacy terms before uploading confidential documents or personal information."],
+    sourceLabel: "Perplexity official search product",
+    sourceUrl: "https://www.perplexity.ai/en-GB/hub/products/search",
     faq: [
-      { question: "What is Perplexity AI?", answer: "Perplexity describes itself as an AI answer engine that researches the open web and returns concise answers with citations. It can help you explore a topic, find source material and ask follow-up questions." },
-      { question: "Can I use Perplexity for free?", answer: "Perplexity offers a Free plan for core search. Advanced searches, model access, file features and other capabilities have plan-specific limits that can change, so check the current official plan guide before subscribing." },
-      { question: "Are Perplexity answers always accurate?", answer: "No AI answer should be treated as automatically correct. Open the cited sources, check whether they support the claim, compare important facts with primary material and look for missing context." },
-      { question: "Who may find Perplexity useful?", answer: "Students, researchers, professionals and curious readers may use it to start research, collect sources and compare information. Follow school or workplace rules and verify important findings independently." }
+      { question: "What is Perplexity AI used for?", answer: "Perplexity is an AI search and answer engine that helps users explore questions, find web sources and read synthesized answers with citations. It can be used for early-stage research, source discovery and follow-up investigation." },
+      { question: "How does Perplexity AI search work?", answer: "You ask a question, Perplexity searches relevant web information and generates a response with source links. Search modes and available models can vary, so open the linked sources and verify the evidence behind important claims." },
+      { question: "Does Perplexity AI provide citations?", answer: "Perplexity presents source citations with its search answers. Citations make checking easier, but they do not guarantee that every statement is fully supported; inspect the cited page and its publication date." },
+      { question: "Can I use Perplexity for free?", answer: "Perplexity provides a free way to use core search, while advanced searches, model choices and other capabilities may have plan-specific limits. Check the provider's current plan page for the latest details." },
+      { question: "What is Perplexity Deep Research?", answer: "Deep Research is intended for more involved questions that need multiple research steps and a longer synthesized report. Review the sources and verify the findings before using the report as evidence." },
+      { question: "Is Perplexity better than a general AI chatbot for research?", answer: "It depends on the task. A search-first tool can make source discovery and citations more visible, while a general assistant may be better suited to drafting, tutoring or working across a wider range of tasks. Test both against the same research question and compare source quality, not just writing style." }
     ],
     planGuideUrl: "https://www.perplexity.ai/help-center/en/articles/11187416-which-perplexity-subscription-plan-is-right-for-you"
   },
@@ -400,41 +402,21 @@ const curatedToolProfiles = {
     "sourceUrl": "https://www.chatiq.ai/"
   },
   "surfer-ai": {
-    seoTitle: "Surfer SEO Tool: Content Optimization & AI Search | Anjal AI",
-    seoDescription: "Explore Surfer SEO for content optimization, keyword research, Content Audit and AI visibility. See practical workflows, limits and official product details.",
-    "overview": "Surfer is an SEO and AI search visibility platform that combines content research, writing and optimization with monitoring for how brands appear in AI-generated answers. Its official product information describes tools such as Content Editor, Surfer AI, Content Audit, Topical Map, keyword research and AI Tracker. Teams can use it to plan content, improve existing pages and monitor visibility across supported search and AI surfaces.",
-    "bestFor": [
-      "Planning topic clusters and content briefs from keyword and competitor research",
-      "Writing or editing articles with live SEO and AI-search optimization guidance",
-      "Generating long-form article drafts with Surfer AI and then editing them",
-      "Auditing existing pages to find content refresh opportunities",
-      "Tracking brand mentions and citations across supported AI search experiences"
-    ],
-    "workflow": [
-      "Choose a target topic, audience, location and language for the content task.",
-      "Use keyword research or Topical Map to organize related topics and identify gaps.",
-      "Create a Content Editor and decide whether to write manually or generate a draft with Surfer AI.",
-      "Review the outline, source context, facts, brand voice and internal links before publishing.",
-      "Use Content Audit and available visibility reports to prioritize future updates."
-    ],
-    "considerations": [
-      "Surfer provides optimization guidance, not a guarantee of Google rankings or AI citations.",
-      "Generated drafts need human editing, source verification and original expertise before publication.",
-      "AI visibility features, tracked engines and usage limits depend on the current plan.",
-      "Content scores are guidance signals; do not write unnaturally or add irrelevant keywords just to increase a score.",
-      "Check the current provider terms, integrations and data controls before connecting a production website."
-    ],
-    "sourceLabel": "Surfer official product and documentation",
-    "sourceUrl": "https://surfer.ai/",
-    "faq": [
-      {
-        "question": "Is Surfer AI only an article generator?",
-        "answer": "No. Surfer's current product suite also includes content optimization, keyword research, topical planning, content auditing and AI search visibility tracking."
-      },
-      {
-        "question": "Does Surfer guarantee search rankings?",
-        "answer": "No. Optimization tools can help structure and improve content, but search rankings and AI citations depend on many factors outside any one tool's control."
-      }
+    seoTitle: "Surfer SEO: Content Optimization & AI Visibility | Anjal AI",
+    seoDescription: "Explore Surfer SEO Content Editor, keyword research, Topical Map, Content Audit and AI visibility tools. See how to use them and what to verify.",
+    overview: "Surfer is an SEO content and AI-search visibility platform for planning, writing, optimizing and reviewing website content. Its official product information describes Content Editor guidance based on search results, keyword research, Topical Map for topic planning, Content Audit for refreshing existing pages and AI visibility tracking across supported assistants. These tools can help organize an editorial workflow, but they do not replace original expertise, fact-checking or a clear understanding of search intent.",
+    bestFor: ["Planning topic clusters and content briefs from keyword and competitor research", "Improving an existing article with search-intent and content-coverage guidance", "Writing or editing content with live SEO and AI Search feedback", "Finding content refresh opportunities through a site audit", "Monitoring how a brand appears in supported AI search experiences"],
+    workflow: ["Choose one primary search intent and a clear target audience for the page.", "Use keyword research and Topical Map to find related questions, subtopics and gaps without creating overlapping pages.", "Create a Content Editor for the primary topic and review the suggested structure against the actual reader need.", "Draft with original examples, first-hand experience and trustworthy sources; use AI drafting only as a starting point.", "Check facts, source links, headings, internal links and readability before publishing.", "Use Content Audit and Search Console performance to decide which pages deserve the next refresh."],
+    considerations: ["Content scores are optimization signals, not Google ranking factors or guarantees of traffic.", "Do not add irrelevant terms or repeat keywords unnaturally to chase a higher score.", "Generated drafts need human editing, original insight, source verification and clear attribution where appropriate.", "AI visibility coverage, tracked engines, page limits and usage depend on the current subscription.", "Confirm current product capabilities and pricing on Surfer's official website before choosing a plan."],
+    sourceLabel: "Surfer official product and Content Editor documentation",
+    sourceUrl: "https://docs.surferseo.com/en/articles/5700347-content-editor-overview",
+    faq: [
+      { question: "What is Surfer SEO used for?", answer: "Surfer provides tools for SEO content research, planning, writing and optimization. Its product suite includes Content Editor, keyword research, Topical Map and Content Audit, with additional AI visibility features described on its official site." },
+      { question: "What does the Surfer SEO Content Editor do?", answer: "The Content Editor provides writing guidance based on analysis of pages ranking for a target topic, including suggested terms and content structure. It can help shape a draft, but the writer still needs to satisfy the reader's intent and verify the information." },
+      { question: "Is Surfer SEO an AI article writer?", answer: "Surfer includes AI-assisted content generation, but it is broader than an article writer. The platform also supports content optimization, keyword research, topical planning, content audits and AI visibility monitoring." },
+      { question: "Can Surfer SEO guarantee Google rankings?", answer: "No. A content score or optimization recommendation cannot guarantee rankings. Search performance also depends on relevance, quality, competition, site reputation, technical accessibility and many other factors." },
+      { question: "What is Surfer Topical Map?", answer: "Topical Map is a planning feature intended to help organize related topics and identify content opportunities. Review suggested topics for real user intent and avoid publishing near-duplicate pages just to fill a map." },
+      { question: "Does Surfer track visibility in AI search?", answer: "Surfer's official product information describes AI visibility tracking across supported AI search experiences. The specific engines, reporting frequency and limits can vary by plan, so confirm the current coverage with Surfer." }
     ]
   },
   "openrouter": {
