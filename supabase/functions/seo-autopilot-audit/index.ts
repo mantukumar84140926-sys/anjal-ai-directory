@@ -134,6 +134,11 @@ async function getSitemapUrls(): Promise<{ urls: string[]; issues: Issue[]; site
       const parsed = sameSiteUrl(directive);
       if (parsed) sitemapUrl = parsed.toString();
       else issues.push({ url: SITE_ORIGIN + "/robots.txt", issue_code: "robots_external_sitemap", severity: "high", message: "robots.txt points to a sitemap outside the production site", recommendation: "Update the Sitemap directive to the production sitemap URL." });
+    } else {
+      issues.push({ url: SITE_ORIGIN + "/robots.txt", issue_code: "robots_missing_sitemap_directive", severity: "low", message: "robots.txt does not advertise the sitemap location", recommendation: "Add a Sitemap directive that points to the canonical production sitemap URL." });
+    }
+    if (/^Disallow:\\s*\\/\\s*$/im.test(robots.html)) {
+      issues.push({ url: SITE_ORIGIN + "/robots.txt", issue_code: "robots_blocks_all", severity: "critical", message: "robots.txt appears to disallow crawling of the entire site", recommendation: "Review the robots.txt rules and allow crawling of public pages intended for search." });
     }
   } else {
     issues.push({ url: SITE_ORIGIN + "/robots.txt", issue_code: "robots_unavailable", severity: "high", message: "robots.txt could not be fetched successfully", recommendation: "Restore a public robots.txt response and verify it does not block important site sections." });
@@ -326,7 +331,7 @@ Deno.serve(async (req: Request) => {
       }, {}),
       checks: ["http_status", "title", "meta_description", "canonical", "robots_noindex", "h1", "visible_word_count", "json_ld", "open_graph", "duplicate_metadata", "sitemap"],
     };
-    const status = errors.length ? "partial" : failedPages ? "partial" : "completed";
+    const status = !sitemap.urls.length ? "failed" : errors.length || failedPages ? "partial" : "completed";
     const { error: updateError } = await supabase.from("seo_autopilot_runs").update({
       finished_at: new Date().toISOString(), status, urls_discovered: sitemap.urls.length,
       urls_checked: pageResults.length, issue_count: issues.length,
