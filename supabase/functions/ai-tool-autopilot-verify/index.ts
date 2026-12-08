@@ -137,7 +137,10 @@ async function readGitHubReadme(itemUrl: string, officialUrl: string): Promise<{
     const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
     const markdown = new TextDecoder().decode(bytes);
     const officialHost = official.hostname.toLowerCase().replace(/^www\./, "");
-    if (!markdown.toLowerCase().includes(officialHost)) return empty;
+    const linkedHosts = [...markdown.matchAll(/https:\/\/[^\s<>)\]]+/gi)]
+      .map(match => safeUrl(match[0].replace(/[.,;]+$/, ""))?.hostname.toLowerCase().replace(/^www\./, "") || "")
+      .filter(Boolean);
+    if (!linkedHosts.includes(officialHost)) return empty;
     return {
       checked: true,
       url: payload.html_url || apiUrl,
