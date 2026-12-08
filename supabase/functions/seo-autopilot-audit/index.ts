@@ -137,7 +137,7 @@ async function getSitemapUrls(): Promise<{ urls: string[]; issues: Issue[]; site
     } else {
       issues.push({ url: SITE_ORIGIN + "/robots.txt", issue_code: "robots_missing_sitemap_directive", severity: "low", message: "robots.txt does not advertise the sitemap location", recommendation: "Add a Sitemap directive that points to the canonical production sitemap URL." });
     }
-    if (/^Disallow:\\s*\\/\\s*$/im.test(robots.html)) {
+    if (/^Disallow:\s*\/\s*$/im.test(robots.html)) {
       issues.push({ url: SITE_ORIGIN + "/robots.txt", issue_code: "robots_blocks_all", severity: "critical", message: "robots.txt appears to disallow crawling of the entire site", recommendation: "Review the robots.txt rules and allow crawling of public pages intended for search." });
     }
   } else {
