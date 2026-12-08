@@ -272,7 +272,7 @@ Deno.serve(async (req: Request) => {
       continue;
     }
 
-    let page: { title: string; description: string; finalUrl: string } | null = null;
+    let page: { title: string; description: string; finalUrl: string; features: string[] } | null = null;
     try { page = await readHomepage(candidate.official_url); }
     catch (error) { errors.push(candidate.name + ": homepage check failed: " + (error instanceof Error ? error.message : String(error))); }
 
