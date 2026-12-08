@@ -1839,4 +1839,66 @@ for (const prompt of curatedPrompts) {
 }
 fs.rmSync(promptManifestPath, { force: true });
 
+// Give the interactive AI Tool Finder a crawlable landing page.
+{
+  const canonical = `${origin}/finder`;
+  const title = "AI Tool Finder — Find the Best AI Tool | Anjal AI";
+  const description = "Find AI tools for writing, coding, design, research, education, marketing, video and productivity using practical recommendations.";
+  const useCases = [
+    ["Writing", "Draft, edit, translate and structure articles, emails and social content."],
+    ["Coding", "Explore coding assistants, debugging helpers and developer productivity tools."],
+    ["Design", "Find image, graphic, presentation and visual-generation tools."],
+    ["Research", "Compare AI search, source discovery and research-support tools."],
+    ["Education", "Explore study helpers, explainers, flashcards and learning workflows."],
+    ["Marketing", "Discover tools for SEO, campaign planning, content and audience research."],
+    ["Productivity", "Find workflow, automation, meeting and task-management assistants."],
+    ["Video and audio", "Browse video generation, editing, transcription, speech and music tools."]
+  ];
+  const useCaseItems = useCases.map(([name, summary]) =>
+    `<li><strong>${escapeHtml(name)}:</strong> ${escapeHtml(summary)}</li>`
+  ).join("");
+  const body = `<main><nav><a href="/">Anjal AI</a> → <strong>AI Tool Finder</strong></nav>
+    <h1>Find the right AI tool for your task</h1>
+    <p>Anjal AI helps you explore a broad directory of AI products by the work you need to do. Start with a task such as writing a blog post, debugging code, creating a thumbnail, researching a topic or planning a campaign. Then compare relevant tools and open their official websites to confirm current capabilities, terms and pricing.</p>
+    <h2>Explore tools by use case</h2><ul>${useCaseItems}</ul>
+    <h2>How to choose an AI tool</h2><ol><li>Describe the task and the output you need.</li><li>Filter by use case, budget and experience level.</li><li>Compare the tool's actual workflow, supported formats and limits.</li><li>Check privacy, commercial-use terms and current pricing on the official website.</li><li>Test the tool on a small task before relying on it for important work.</li></ol>
+    <h2>Make a more informed choice</h2><p>AI tools change frequently. Treat directory descriptions as a starting point, verify important details with the provider, and avoid assuming that a free trial includes every feature. For sensitive or confidential work, review the provider's data-handling policy before uploading files or prompts.</p>
+    <p><a href="/finder">Open the interactive AI Tool Finder</a> · <a href="/prompts">Explore the Prompt Library</a> · <a href="/">Browse all AI tools</a></p></main>`;
+  const jsonLd = {"@context":"https://schema.org","@type":"CollectionPage",name:title,description,url:canonical,isPartOf:{"@type":"WebSite",name:"Anjal AI",url:origin}};
+  const out = path.join(dist, "finder", "index.html");
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, render({ title, description, canonical, body, jsonLd }));
+}
+
+// Give the Prompt Library its own crawlable HTML entry point.
+// The route is already in the sitemap; this keeps its served HTML aligned with that promise.
+{
+  const canonical = `${origin}/prompts`;
+  const title = "Free AI Prompts for Images, Video, Reels & More | Anjal AI";
+  const description = "Explore practical AI prompts for image editing, video creation, social media, design, writing, education and coding. Copy a prompt and adapt it to your task.";
+  const promptCategories = [
+    ["Image", "Photo enhancement, cinematic edits, portraits and product photography"],
+    ["Video", "Video scenes, camera movement, storyboards and short-form video"],
+    ["Social Media", "Reel scripts, hooks, captions and content planning"],
+    ["Design", "Thumbnails, logos, posters and visual concepts"],
+    ["Writing", "SEO outlines, rewriting and translation"],
+    ["Education", "Study notes, explanations and revision flashcards"],
+    ["Coding", "Debugging and practical developer workflows"]
+  ];
+  const categoryItems = promptCategories.map(([name, summary]) =>
+    `<li><strong>${escapeHtml(name)}:</strong> ${escapeHtml(summary)}</li>`
+  ).join("");
+  const body = `<main><nav><a href="/">Anjal AI</a> → <strong>Prompt Library</strong></nav>
+    <h1>Free AI Prompt Library</h1>
+    <p>Find practical prompts for common creative, learning and work tasks. Each prompt is a starting point: replace the bracketed details with your own topic, audience or requirements, then review the result before using it.</p>
+    <h2>Explore prompt categories</h2><ul>${categoryItems}</ul>
+    <h2>How to use the prompts</h2><ol><li>Choose a prompt that matches your task.</li><li>Replace placeholders such as [TOPIC], [AUDIENCE] or [DURATION].</li><li>Paste it into your preferred AI tool.</li><li>Check the output and refine the prompt with specific feedback.</li></ol>
+    <h2>Build a stronger prompt</h2><p>Describe the task, context, audience, constraints, output format and success criteria. Include a short example when tone or style matters. Ask the AI tool to flag assumptions and uncertainty, then verify important facts and test the result before using it. Avoid sharing passwords or confidential information.</p>
+    <p><a href="/prompts">Open the interactive Prompt Library</a> · <a href="/finder">Find an AI tool</a> · <a href="/">Browse all AI tools</a></p></main>`;
+  const jsonLd = {"@context":"https://schema.org","@type":"CollectionPage",name:title,description,url:canonical,isPartOf:{"@type":"WebSite",name:"Anjal AI",url:origin}};
+  const out = path.join(dist, "prompts", "index.html");
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, render({ title, description, canonical, body, jsonLd }));
+}
+
 console.log(`Prerendered ${catalog.length} curated tool pages, ${autopilotPrerendered} verified autopilot tool pages, ${categories.length} category pages and ${curatedPrompts.length} curated prompt pages.`);
