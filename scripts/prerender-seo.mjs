@@ -1862,6 +1862,7 @@ fs.rmSync(promptManifestPath, { force: true });
     <p>Find practical prompts for common creative, learning and work tasks. Each prompt is a starting point: replace the bracketed details with your own topic, audience or requirements, then review the result before using it.</p>
     <h2>Explore prompt categories</h2><ul>${categoryItems}</ul>
     <h2>How to use the prompts</h2><ol><li>Choose a prompt that matches your task.</li><li>Replace placeholders such as [TOPIC], [AUDIENCE] or [DURATION].</li><li>Paste it into your preferred AI tool.</li><li>Check the output and refine the prompt with specific feedback.</li></ol>
+    <h2>Build a stronger prompt</h2><p>Describe the task, context, audience, constraints, output format and success criteria. Include a short example when tone or style matters. Ask the AI tool to flag assumptions and uncertainty, then verify important facts and test the result before using it. Avoid sharing passwords or confidential information.</p>
     <p><a href="/prompts">Open the interactive Prompt Library</a> · <a href="/finder">Find an AI tool</a> · <a href="/">Browse all AI tools</a></p></main>`;
   const jsonLd = {"@context":"https://schema.org","@type":"CollectionPage",name:title,description,url:canonical,isPartOf:{"@type":"WebSite",name:"Anjal AI",url:origin}};
   const out = path.join(dist, "prompts", "index.html");
