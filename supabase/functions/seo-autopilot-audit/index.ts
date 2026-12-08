@@ -1,8 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 
 const SITE_ORIGIN = "https://anjal-ai-directory.vercel.app";
-const MAX_URLS_PER_RUN = 100;
-const MAX_SITEMAP_URLS = 10000;
+const MAX_URLS_PER_RUN = 80;
+const MAX_SITEMAP_URLS = 50000;
 const MAX_HTML_BYTES = 900_000;
 const USER_AGENT = "AnjalAI-SEO-Auditor/1.0 (+https://anjal-ai-directory.vercel.app)";
 const corsHeaders = {
@@ -151,17 +151,16 @@ async function getSitemapUrls(): Promise<{ urls: string[]; issues: Issue[]; site
   }
 
   const sitemapDocuments = [first.html];
-  const sitemapUrls = [sitemapUrl];
   const firstIsIndex = /<sitemapindex\b/i.test(first.html);
   if (firstIsIndex) {
     const childUrls = [...first.html.matchAll(/<loc>([\s\S]*?)<\/loc>/gi)]
       .map(match => decodeEntities(match[1].trim()))
       .map(value => sameSiteUrl(value))
       .filter((value): value is URL => Boolean(value))
-      .slice(0, 10);
+      .slice(0, 5);
     for (const child of childUrls) {
       const childResult = await fetchSameSite(child.toString(), 2_000_000);
-      if (childResult.ok) { sitemapDocuments.push(childResult.html); sitemapUrls.push(child.toString()); }
+      if (childResult.ok) { sitemapDocuments.push(childResult.html); }
       else issues.push({ url: child.toString(), issue_code: "child_sitemap_unavailable", severity: "high", message: "A child sitemap could not be fetched", recommendation: "Check the child sitemap route and ensure the sitemap index references a valid XML file.", observed_value: childResult.error || String(childResult.status) });
     }
   }
