@@ -1705,7 +1705,7 @@ if (supabaseUrl && supabaseKey) {
       let website;
       try { website = new URL(row.official_url); } catch { continue; }
       const domain = website.hostname.replace(/^www\./, "").toLowerCase();
-      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !name || website.protocol !== "https:" || description.length < 120 || features.length < 3 || knownSlugs.has(slug) || knownDomains.has(domain)) continue;
+      // A concise official description is acceptable when verified feature evidence is present; the rendered-word audit below still enforces page depth.\n      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !name || website.protocol !== "https:" || description.length < 80 || features.length < 3 || knownSlugs.has(slug) || knownDomains.has(domain)) continue;
       knownSlugs.add(slug); knownDomains.add(domain);
       eligible.push({ ...row, slug, name, description, features, website: website.toString() });
     }
