@@ -10,12 +10,15 @@ declare global {
 export async function track(event: string, toolSlug?: string, metadata: Record<string, unknown> = {}) {
   if (!supabase) return;
   try {
+    const referrerOrigin = document.referrer ? new URL(document.referrer).origin : null;
     await supabase.from("tool_events").insert({
-      event,
+      event_type: event,
       tool_slug: toolSlug || null,
-      path: window.location.pathname,
-      referrer: document.referrer || null,
-      metadata,
+      metadata: {
+        ...metadata,
+        path: window.location.pathname,
+        referrer: referrerOrigin,
+      },
     });
   } catch {
     // Analytics must never block the user experience.
