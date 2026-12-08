@@ -249,7 +249,7 @@ Deno.serve(async (req: Request) => {
     .select("id").single();
   if (run.error || !run.data?.id) return json({ error: "Could not create verification run log" }, 500);
   const pending = await supabase.from("ai_tool_discoveries")
-    .select("id,name,slug,official_url,category,short_description,source_evidence")
+    .select("id,name,slug,official_url,category,short_description,source_evidence,features")
     .eq("verification_status", "pending").eq("publication_status", "discovered")
     .order("discovered_at", { ascending: true }).limit(30);
   if (pending.error) {
@@ -257,9 +257,29 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Could not load pending discoveries" }, 500);
   }
 
+  // Recheck older records that were published before official feature evidence became mandatory.
+  // This prevents legacy rows without three verified capabilities from remaining published indefinitely.
+  const legacyPublished = await supabase.from("ai_tool_discoveries")
+    .select("id,name,slug,official_url,category,short_description,source_evidence,features")
+    .eq("verification_status", "verified").eq("publication_status", "published")
+    .order("updated_at", { ascending: true }).limit(100);
+  if (legacyPublished.error) {
+    await supabase.from("ai_tool_discovery_runs").update({ status: "failed", run_finished_at: new Date().toISOString(), error_summary: legacyPublished.error.message.slice(0, 4000) }).eq("id", run.data.id);
+    return json({ error: "Could not load legacy published records for evidence recheck" }, 500);
+  }
+
+  const pendingCandidates = (pending.data || []).map((candidate: any) => ({ ...candidate, _recheckPublished: false }));
+  const legacyCandidates = (legacyPublished.data || [])
+    .filter((candidate: any) => !Array.isArray(candidate.features) || candidate.features.filter((value: unknown) => typeof value === "string" && value.trim().length >= 15).length < 3)
+    .slice(0, 30)
+    .map((candidate: any) => ({ ...candidate, _recheckPublished: true }));
+  const candidates = [...pendingCandidates, ...legacyCandidates];
+
   let published = 0, needsReview = 0, rejected = 0;
   const errors: string[] = [];
-  for (const candidate of pending.data || []) {
+  for (const candidate of candidates) {
+    const expectedVerificationStatus = candidate._recheckPublished ? "verified" : "pending";
+    const expectedPublicationStatus = candidate._recheckPublished ? "published" : "discovered";
     const safeUrl = allowedHttpsUrl(candidate.official_url);
     if (!safeUrl) {
       rejected++;
@@ -267,7 +287,7 @@ Deno.serve(async (req: Request) => {
         verification_status: "failed", publication_status: "rejected",
         rejection_reason: "URL failed HTTPS and public-host validation",
         updated_at: new Date().toISOString(),
-      }).eq("id", candidate.id).eq("verification_status", "pending");
+      }).eq("id", candidate.id).eq("verification_status", expectedVerificationStatus).eq("publication_status", expectedPublicationStatus);
       if (update.error) errors.push(candidate.name + ": " + update.error.message);
       continue;
     }
@@ -332,7 +352,7 @@ Deno.serve(async (req: Request) => {
         },
       },
       updated_at: now,
-    }).eq("id", candidate.id).eq("verification_status", "pending");
+    }).eq("id", candidate.id).eq("verification_status", expectedVerificationStatus).eq("publication_status", expectedPublicationStatus);
     if (update.error) { errors.push(candidate.name + ": " + update.error.message); continue; }
     if (canAutoPublish) published++; else needsReview++;
   }
@@ -340,12 +360,12 @@ Deno.serve(async (req: Request) => {
   const finalStatus = errors.length ? (published + needsReview + rejected > 0 ? "partial" : "failed") : "completed";
   const runUpdate = await supabase.from("ai_tool_discovery_runs").update({
     status: finalStatus, run_finished_at: new Date().toISOString(),
-    candidates_found: pending.data?.length || 0, verified_count: published,
+    candidates_found: candidates.length, verified_count: published,
     published_count: published, rejected_count: rejected,
     error_summary: errors.length ? errors.slice(0, 15).join("\n").slice(0, 4000) : null,
-    metrics: { checked: pending.data?.length || 0, published, needs_review: needsReview, rejected, auto_publish_threshold: 85 },
+    metrics: { checked: candidates.length, pending_checked: pendingCandidates.length, legacy_rechecked: legacyCandidates.length, published, needs_review: needsReview, rejected, auto_publish_threshold: 90 },
   }).eq("id", run.data.id);
   if (runUpdate.error) return json({ status: "partial", error: "Verification ran but metrics update failed", published }, 500);
   const notifications = await deliverPendingToolNotifications(supabase);
-  return json({ status: finalStatus, checked: pending.data?.length || 0, published, needsReview, rejected, notifications, errors: errors.slice(0, 10) });
+  return json({ status: finalStatus, checked: candidates.length, pendingChecked: pendingCandidates.length, legacyRechecked: legacyCandidates.length, published, needsReview, rejected, notifications, errors: errors.slice(0, 10) });
 });
