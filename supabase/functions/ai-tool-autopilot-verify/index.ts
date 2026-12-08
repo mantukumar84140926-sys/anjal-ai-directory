@@ -62,8 +62,10 @@ function extractOfficialFeatures(html: string): string[] {
   for (let index = 0; index < headings.length; index++) {
     const heading = decodeHtml(headings[index][1]).toLowerCase();
     if (!/feature|capabilit|what (?:you can do|it does)|key benefit|product function/.test(heading)) continue;
+    const level = Number(headings[index][0].match(/^<h([2-4])/i)?.[1] || 2);
     const start = (headings[index].index || 0) + headings[index][0].length;
-    const end = index + 1 < headings.length ? (headings[index + 1].index || html.length) : Math.min(html.length, start + 12000);
+    const nextSection = headings.slice(index + 1).find(item => Number(item[0].match(/^<h([2-4])/i)?.[1] || 2) <= level);
+    const end = nextSection ? (nextSection.index || html.length) : Math.min(html.length, start + 12000);
     const section = html.slice(start, end);
     for (const match of section.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)) {
       const value = decodeHtml(match[1]).replace(/\s+/g, " ").trim();
