@@ -82,6 +82,73 @@ function extractOfficialFeatures(html: string): string[] {
   return found;
 }
 
+function extractMarkdownFeatures(markdown: string): string[] {
+  const lines = markdown.replace(/\r/g, "").split("\n");
+  const found: string[] = [];
+  const seen = new Set<string>();
+  for (let index = 0; index < lines.length; index++) {
+    const headingMatch = lines[index].match(/^\s*(#{1,4})\s+(.+)$/);
+    if (!headingMatch) continue;
+    const heading = headingMatch[2].replace(/^\d+[.)]\s*/, "").replace(/[*_~`]/g, "").toLowerCase();
+    if (!/feature|capabilit|what .+ is|what is|how (?:does it work|it works)|key benefit|use cases?|workflow|what we offer/.test(heading)) continue;
+    const level = headingMatch[1].length;
+    for (let cursor = index + 1; cursor < lines.length; cursor++) {
+      const nextHeading = lines[cursor].match(/^\s*(#{1,4})\s+/);
+      if (nextHeading && nextHeading[1].length <= level) break;
+      const bullet = lines[cursor].match(/^\s*[-*+]\s+(.+)$/);
+      if (!bullet) continue;
+      const value = bullet[1]
+        .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/`([^\`]+)`/g, "$1")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/[*_~]/g, "")
+        .replace(/\s+/g, " ").trim();
+      const key = value.toLowerCase();
+      if (value.length < 15 || value.length > 220 || seen.has(key)) continue;
+      if (/^(learn more|get started|sign up|contact us|read more|try now|book a demo)\b/i.test(value)) continue;
+      seen.add(key);
+      found.push(value);
+      if (found.length >= 8) return found;
+    }
+  }
+  return found;
+}
+
+async function readGitHubReadme(itemUrl: string, officialUrl: string): Promise<{ checked: boolean; url: string | null; summary: string; features: string[] }> {
+  const empty = { checked: false, url: null, summary: "", features: [] as string[] };
+  try {
+    const repositoryUrl = allowedHttpsUrl(itemUrl);
+    const official = allowedHttpsUrl(officialUrl);
+    if (!repositoryUrl || !official || repositoryUrl.hostname.toLowerCase() !== "github.com") return empty;
+    const parts = repositoryUrl.pathname.split("/").filter(Boolean);
+    if (parts.length < 2 || !/^[a-z0-9_.-]+$/i.test(parts[0]) || !/^[a-z0-9_.-]+$/i.test(parts[1])) return empty;
+    const owner = parts[0];
+    const repository = parts[1].replace(/\.git$/i, "");
+    const apiUrl = `https://api.github.com/repos/${owner}/${repository}/readme`;
+    const response = await fetch(apiUrl, {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "AnjalAI-DirectoryBot/1.0" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return empty;
+    const payload = await response.json() as { content?: string; encoding?: string; size?: number; html_url?: string };
+    if (payload.encoding !== "base64" || typeof payload.content !== "string" || (payload.size || 0) > 250000) return empty;
+    const binary = atob(payload.content.replace(/\s/g, ""));
+    const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+    const markdown = new TextDecoder().decode(bytes);
+    const officialHost = official.hostname.toLowerCase().replace(/^www\./, "");
+    if (!markdown.toLowerCase().includes(officialHost)) return empty;
+    return {
+      checked: true,
+      url: payload.html_url || apiUrl,
+      summary: markdown.slice(0, 1800).replace(/[#>*_`\[\]()]/g, " ").replace(/\s+/g, " "),
+      features: extractMarkdownFeatures(markdown),
+    };
+  } catch {
+    return empty;
+  }
+}
+
 async function readHomepage(raw: string): Promise<{ title: string; description: string; finalUrl: string; features: string[] } | null> {
   let url = allowedHttpsUrl(raw);
   if (!url) return null;
@@ -305,8 +372,12 @@ Deno.serve(async (req: Request) => {
       ? candidate.source_evidence as Record<string, unknown> : {};
     const sourceEvidencePresent = typeof evidence.item_url === "string" && /^https:\/\//.test(evidence.item_url) &&
       typeof evidence.feed_url === "string" && /^https:\/\//.test(evidence.feed_url);
+    const repositoryEvidence = page && page.features.length < 3 && typeof evidence.item_url === "string"
+      ? await readGitHubReadme(evidence.item_url, candidate.official_url)
+      : { checked: false, url: null, summary: "", features: [] as string[] };
+    const verifiedFeatures = [...new Set([...(page?.features || []), ...repositoryEvidence.features])].slice(0, 8);
     const pageText = page ? (page.title + " " + page.description) : "";
-    const evidenceText = pageText + " " + (candidate.short_description || "");
+    const evidenceText = pageText + " " + (candidate.short_description || "") + " " + repositoryEvidence.summary;
     // Require AI to be a core part of the combined official-page and discovery evidence, not a passing mention.
     const aiSignal = /\b(ai[- ]powered|artificial intelligence|machine learning|large language model|llm|generative ai|ai assistant|ai agent|agentic|claude code|codex|cursor|text[- ]to[- ]image|image generation|video generation|speech synthesis|model context protocol|mcp server|ai observability|ai tooling)\b/i.test(evidenceText);
     const toolFunctionSignal = /\b(generate|create|edit|build|write|transcribe|translate|summarize|chat|assistant|agent|workflow|automation|search|analy[sz]e|coding|prompt|model|inference|image|video|audio|speech|voice|design|developer tool|ide|api|mcp)\b/i.test(evidenceText);
@@ -316,7 +387,7 @@ Deno.serve(async (req: Request) => {
     const nameMatch = nameTokens.length > 0 && nameTokens.some((token: string) => pageText.toLowerCase().includes(token));
     const score = (safeUrl ? 20 : 0) + (page ? 25 : 0) + (page && page.description.length >= 80 ? 10 : 0) +
       (aiRelevant ? 25 : 0) + (nameMatch ? 10 : 0) + (sourceEvidencePresent ? 10 : 0);
-    const hasVerifiedFeatures = Boolean(page && page.features.length >= 3);
+    const hasVerifiedFeatures = Boolean(page && verifiedFeatures.length >= 3);
     const canAutoPublish = Boolean(page && hasVerifiedFeatures && aiRelevant && !collectionPage && nameMatch && sourceEvidencePresent && score >= 90);
     const category = candidate.category || inferCategory((candidate.name || "") + " " + (candidate.short_description || ""));
     const seoTitle = page ? (page.title.length <= 60 ? page.title : candidate.name + " AI Tool | Anjal AI").slice(0, 60) : null;
@@ -328,14 +399,14 @@ Deno.serve(async (req: Request) => {
       seo_description: canAutoPublish ? seoDescription : null,
       short_description: canAutoPublish ? page!.description : candidate.short_description,
       full_description: canAutoPublish ? page!.description : undefined,
-      features: canAutoPublish ? page!.features : [],
+      features: canAutoPublish ? verifiedFeatures : [],
       pricing_status: "unverified",
       quality_score: score,
       verification_status: canAutoPublish ? "verified" : "needs_review",
       publication_status: canAutoPublish ? "published" : "needs_review",
       verified_at: canAutoPublish ? now : null,
       published_at: canAutoPublish ? now : null,
-      rejection_reason: canAutoPublish ? null : (!page ? "Official homepage did not provide a usable HTML title and meta description; manual review required" : !hasVerifiedFeatures ? "Could not verify at least three distinct capabilities in an official Features or Capabilities section; manual review required" : "Automated evidence checks were inconclusive; manual review required"),
+      rejection_reason: canAutoPublish ? null : (!page ? "Official homepage did not provide a usable HTML title and meta description; manual review required" : !hasVerifiedFeatures ? "Could not verify at least three distinct capabilities from the official homepage or its linked GitHub README; manual review required" : "Automated evidence checks were inconclusive; manual review required"),
       source_evidence: {
         ...evidence,
         automated_verification: {
