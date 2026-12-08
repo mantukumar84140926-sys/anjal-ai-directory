@@ -43,12 +43,29 @@ function meta(html: string, key: string): string {
 }
 
 function buildDirectorySeoTitle(name: string, category: string): string {
-  const categoryLabel = category.replace(/-/g, " ").trim();
-  const preferred = `${name} — ${categoryLabel} AI Tool | Anjal AI`;
+  const labels: Record<string, string> = {
+    "ai-assistants": "AI assistants",
+    "image-generation": "AI image generation",
+    "video-generation": "AI video generation",
+    "audio-music": "AI audio and music",
+    writing: "AI writing",
+    coding: "AI coding",
+    "developer-tools": "AI developer tools",
+    design: "AI design",
+    productivity: "AI productivity",
+    marketing: "AI marketing",
+    research: "AI research",
+    education: "AI education",
+    business: "AI business",
+    presentation: "AI presentation",
+    other: "specialized AI tools",
+  };
+  const label = labels[category] || `AI ${category.replace(/-/g, " ")}`;
+  const preferred = `${name} — ${label} | Anjal AI`;
   if (preferred.length >= 30 && preferred.length <= 60) return preferred;
   const alternate = `${name} AI Tool Directory | Anjal AI`;
   if (alternate.length >= 30 && alternate.length <= 60) return alternate;
-  const prefix = `${name} ${categoryLabel} AI tool directory`;
+  const prefix = `${name} ${label} tool directory`;
   return `${prefix.slice(0, 50).trimEnd()} | Anjal AI`;
 }
 
