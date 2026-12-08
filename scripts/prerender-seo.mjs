@@ -1695,13 +1695,14 @@ if (supabaseUrl && supabaseKey) {
       const slug = String(row.slug || "");
       const name = String(row.name || "").trim();
       const description = String(row.seo_description || row.short_description || "").trim();
-      const features = Array.isArray(row.features) ? row.features.filter(value => typeof value === "string" && value.trim()).slice(0, 8) : [];
+      const rawFeatures = Array.isArray(row.features) ? row.features.filter(value => typeof value === "string").map(value => value.trim()).filter(value => value.length >= 15 && value.length <= 180) : [];
+      const features = rawFeatures.filter((value, index, all) => all.findIndex(item => item.toLowerCase() === value.toLowerCase()) === index).slice(0, 8);
       let website;
       try { website = new URL(row.official_url); } catch { continue; }
       const domain = website.hostname.replace(/^www\./, "").toLowerCase();
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !name || website.protocol !== "https:" || description.length < 120 || features.length < 3 || knownSlugs.has(slug) || knownDomains.has(domain)) continue;
       knownSlugs.add(slug); knownDomains.add(domain);
-      eligible.push({ ...row, slug, name, description, website: website.toString() });
+      eligible.push({ ...row, slug, name, description, features, website: website.toString() });
     }
     for (const tool of eligible) {
       const category = mapCategory(tool.category);
@@ -1709,7 +1710,7 @@ if (supabaseUrl && supabaseKey) {
       const canonical = `${origin}/tool/${encodeURIComponent(tool.slug)}`;
       const title = String(tool.seo_title || `${tool.name} — ${categoryName} AI Tool | Anjal AI`).slice(0, 60);
       const description = tool.description.slice(0, 158);
-      const features = Array.isArray(tool.features) ? tool.features.filter(value => typeof value === "string" && value.trim()).slice(0, 8) : [];
+      const features = tool.features;
       const featureSection = features.length ? `<section><h2>Reported product features</h2><ul>${features.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul></section>` : "";
       const pricing = ({ free: "Free", freemium: "Freemium", paid: "Paid" })[String(tool.pricing_status || "").toLowerCase()] || "Not verified";
       const related = eligible.filter(item => item.slug !== tool.slug && mapCategory(item.category) === category).slice(0, 6);
