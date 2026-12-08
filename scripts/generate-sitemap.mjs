@@ -86,8 +86,9 @@ if (supabaseUrl && supabaseKey) {
       let website;
       try { website = new URL(row.official_url); } catch { continue; }
       const domain = website.hostname.replace(/^www\./, "").toLowerCase();
+      // Keep sitemap eligibility aligned with the prerenderer; the rendered-word audit enforces page depth.
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !name || website.protocol !== "https:" ||
-          description.length < 120 || new Set(features.map(value => value.trim().toLowerCase())).size < 3 ||
+          description.length < 80 || new Set(features.map(value => value.trim().toLowerCase())).size < 3 ||
           knownSlugs.has(slug) || knownDomains.has(domain)) continue;
       knownSlugs.add(slug);
       knownDomains.add(domain);
