@@ -381,7 +381,7 @@ Deno.serve(async (req: Request) => {
     // Require AI to be a core part of the combined official-page and discovery evidence, not a passing mention.
     const aiSignal = /\b(ai[- ]powered|artificial intelligence|machine learning|large language model|llm|generative ai|ai assistant|ai agent|agentic|claude code|codex|cursor|text[- ]to[- ]image|image generation|video generation|speech synthesis|model context protocol|mcp server|ai observability|ai tooling)\b/i.test(evidenceText);
     const toolFunctionSignal = /\b(generate|create|edit|build|write|transcribe|translate|summarize|chat|assistant|agent|workflow|automation|search|analy[sz]e|coding|prompt|model|inference|image|video|audio|speech|voice|design|developer tool|ide|api|mcp)\b/i.test(evidenceText);
-    const collectionPage = /\b(awesome|handbook|directory|list of|collection|catalog|catalogue|whitepaper|white paper|tutorial|documentation)\b/i.test(candidate.name + " " + pageText);
+    const collectionPage = /\b(awesome|handbook|directory|list of|collection|catalog|catalogue|whitepaper|white paper|tutorial|documentation)\b/i.test(candidate.name + " " + pageText + " " + repositoryEvidence.summary);
     const aiRelevant = aiSignal && toolFunctionSignal;
     const nameTokens = candidate.name.toLowerCase().split(/[^a-z0-9]+/).filter((token: string) => token.length >= 4 && !["tool","platform","online","official"].includes(token));
     const nameMatch = nameTokens.length > 0 && nameTokens.some((token: string) => pageText.toLowerCase().includes(token));
@@ -413,8 +413,11 @@ Deno.serve(async (req: Request) => {
           homepage_reachable: Boolean(page),
           homepage_title: page?.title || null,
           homepage_description: page?.description || null,
-          verified_features: page?.features || [],
-          verified_feature_count: page?.features.length || 0,
+          verified_features: verifiedFeatures,
+          verified_feature_count: verifiedFeatures.length,
+          github_readme_checked: repositoryEvidence.checked,
+          github_readme_url: repositoryEvidence.url,
+          github_readme_features: repositoryEvidence.features,
           final_url: page?.finalUrl || null,
           ai_relevance: aiRelevant,
           ai_signal: aiSignal,
