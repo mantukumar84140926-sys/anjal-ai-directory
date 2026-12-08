@@ -57,7 +57,7 @@ function metaContent(html: string, key: string): string {
 function cleanText(html: string): string {
   return decodeEntities(html
     .replace(/<(script|style|noscript|svg|nav|footer)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<!--[\\s\\S]*?-->/g, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<[^>]+>/g, " "))
     .replace(/\s+/g, " ").trim();
 }
