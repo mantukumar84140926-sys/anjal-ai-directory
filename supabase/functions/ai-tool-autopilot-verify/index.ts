@@ -55,7 +55,32 @@ function inferCategory(text: string): string {
   if (/productivity|workflow|automation|agent/.test(value)) return "productivity";
   return "ai-assistants";
 }
-async function readHomepage(raw: string): Promise<{ title: string; description: string; finalUrl: string } | null> {
+function extractOfficialFeatures(html: string): string[] {
+  const headings = Array.from(html.matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/gi));
+  const found: string[] = [];
+  const seen = new Set<string>();
+  for (let index = 0; index < headings.length; index++) {
+    const heading = decodeHtml(headings[index][1]).toLowerCase();
+    if (!/feature|capabilit|what (?:you can do|it does)|key benefit|product function/.test(heading)) continue;
+    const level = Number(headings[index][0].match(/^<h([2-4])/i)?.[1] || 2);
+    const start = (headings[index].index || 0) + headings[index][0].length;
+    const nextSection = headings.slice(index + 1).find(item => Number(item[0].match(/^<h([2-4])/i)?.[1] || 2) <= level);
+    const end = nextSection ? (nextSection.index || html.length) : Math.min(html.length, start + 12000);
+    const section = html.slice(start, end);
+    for (const match of section.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)) {
+      const value = decodeHtml(match[1]).replace(/\s+/g, " ").trim();
+      const key = value.toLowerCase();
+      if (value.length < 15 || value.length > 180 || seen.has(key)) continue;
+      if (/^(learn more|get started|sign up|contact us|read more|try now|book a demo)\b/i.test(value)) continue;
+      seen.add(key);
+      found.push(value);
+      if (found.length >= 8) return found;
+    }
+  }
+  return found;
+}
+
+async function readHomepage(raw: string): Promise<{ title: string; description: string; finalUrl: string; features: string[] } | null> {
   let url = allowedHttpsUrl(raw);
   if (!url) return null;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -96,7 +121,7 @@ async function readHomepage(raw: string): Promise<{ title: string; description: 
     const title = decodeHtml(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || meta(html, "og:title"));
     const description = meta(html, "description") || meta(html, "og:description");
     if (title.length < 4 || description.length < 45) return null;
-    return { title: title.slice(0, 180), description: description.slice(0, 500), finalUrl: url.toString() };
+    return { title: title.slice(0, 180), description: description.slice(0, 500), finalUrl: url.toString(), features: extractOfficialFeatures(html) };
   }
   return null;
 }
@@ -247,7 +272,7 @@ Deno.serve(async (req: Request) => {
       continue;
     }
 
-    let page: { title: string; description: string; finalUrl: string } | null = null;
+    let page: { title: string; description: string; finalUrl: string; features: string[] } | null = null;
     try { page = await readHomepage(candidate.official_url); }
     catch (error) { errors.push(candidate.name + ": homepage check failed: " + (error instanceof Error ? error.message : String(error))); }
 
@@ -266,7 +291,8 @@ Deno.serve(async (req: Request) => {
     const nameMatch = nameTokens.length > 0 && nameTokens.some((token: string) => pageText.toLowerCase().includes(token));
     const score = (safeUrl ? 20 : 0) + (page ? 25 : 0) + (page && page.description.length >= 80 ? 10 : 0) +
       (aiRelevant ? 25 : 0) + (nameMatch ? 10 : 0) + (sourceEvidencePresent ? 10 : 0);
-    const canAutoPublish = Boolean(page && aiRelevant && !collectionPage && nameMatch && sourceEvidencePresent && score >= 90);
+    const hasVerifiedFeatures = Boolean(page && page.features.length >= 3);
+    const canAutoPublish = Boolean(page && hasVerifiedFeatures && aiRelevant && !collectionPage && nameMatch && sourceEvidencePresent && score >= 90);
     const category = candidate.category || inferCategory((candidate.name || "") + " " + (candidate.short_description || ""));
     const seoTitle = page ? (page.title.length <= 60 ? page.title : candidate.name + " AI Tool | Anjal AI").slice(0, 60) : null;
     const seoDescription = page ? (page.description.length <= 160 ? page.description : page.description.slice(0, 157) + "...") : null;
@@ -277,19 +303,22 @@ Deno.serve(async (req: Request) => {
       seo_description: canAutoPublish ? seoDescription : null,
       short_description: canAutoPublish ? page!.description : candidate.short_description,
       full_description: canAutoPublish ? page!.description : undefined,
+      features: canAutoPublish ? page!.features : [],
       pricing_status: "unverified",
       quality_score: score,
       verification_status: canAutoPublish ? "verified" : "needs_review",
       publication_status: canAutoPublish ? "published" : "needs_review",
       verified_at: canAutoPublish ? now : null,
       published_at: canAutoPublish ? now : null,
-      rejection_reason: canAutoPublish ? null : (!page ? "Official homepage did not provide a usable HTML title and meta description; manual review required" : "Automated evidence checks were inconclusive; manual review required"),
+      rejection_reason: canAutoPublish ? null : (!page ? "Official homepage did not provide a usable HTML title and meta description; manual review required" : !hasVerifiedFeatures ? "Could not verify at least three distinct capabilities in an official Features or Capabilities section; manual review required" : "Automated evidence checks were inconclusive; manual review required"),
       source_evidence: {
         ...evidence,
         automated_verification: {
           homepage_reachable: Boolean(page),
           homepage_title: page?.title || null,
           homepage_description: page?.description || null,
+          verified_features: page?.features || [],
+          verified_feature_count: page?.features.length || 0,
           final_url: page?.finalUrl || null,
           ai_relevance: aiRelevant,
           ai_signal: aiSignal,
