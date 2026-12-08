@@ -307,7 +307,7 @@ Deno.serve(async (req: Request) => {
       typeof evidence.feed_url === "string" && /^https:\/\//.test(evidence.feed_url);
     const pageText = page ? (page.title + " " + page.description) : "";
     const evidenceText = pageText + " " + (candidate.short_description || "");
-    // Require AI to be a core part of the homepage proposition, not a passing mention.
+    // Require AI to be a core part of the combined official-page and discovery evidence, not a passing mention.
     const aiSignal = /\b(ai[- ]powered|artificial intelligence|machine learning|large language model|llm|generative ai|ai assistant|ai agent|agentic|claude code|codex|cursor|text[- ]to[- ]image|image generation|video generation|speech synthesis|model context protocol|mcp server|ai observability|ai tooling)\b/i.test(evidenceText);
     const toolFunctionSignal = /\b(generate|create|edit|build|write|transcribe|translate|summarize|chat|assistant|agent|workflow|automation|search|analy[sz]e|coding|prompt|model|inference|image|video|audio|speech|voice|design|developer tool|ide|api|mcp)\b/i.test(evidenceText);
     const collectionPage = /\b(awesome|handbook|directory|list of|collection|catalog|catalogue|whitepaper|white paper|tutorial|documentation)\b/i.test(candidate.name + " " + pageText);
