@@ -76,7 +76,7 @@ if (supabaseUrl && supabaseKey) {
     const rows = await response.json();
     const knownSlugs = new Set(uniqueSlugs);
     const knownDomains = new Set(entries.map(item => {
-      try { return new URL(item.website).hostname.replace(/^www\\./, "").toLowerCase(); } catch { return ""; }
+      try { return new URL(item.website).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; }
     }));
     for (const row of rows) {
       const slug = String(row.slug || "");
@@ -85,7 +85,7 @@ if (supabaseUrl && supabaseKey) {
       const features = Array.isArray(row.features) ? row.features.filter(value => typeof value === "string" && value.trim().length >= 15 && value.trim().length <= 180) : [];
       let website;
       try { website = new URL(row.official_url); } catch { continue; }
-      const domain = website.hostname.replace(/^www\\./, "").toLowerCase();
+      const domain = website.hostname.replace(/^www\./, "").toLowerCase();
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !name || website.protocol !== "https:" ||
           description.length < 120 || new Set(features.map(value => value.trim().toLowerCase())).size < 3 ||
           knownSlugs.has(slug) || knownDomains.has(domain)) continue;
