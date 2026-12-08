@@ -1721,12 +1721,14 @@ if (supabaseUrl && supabaseKey) {
 ${featureSection}
 <section><h2>Listing details</h2><ul><li>Category: <a href="/category/${category}">${escapeHtml(categoryName)}</a></li><li>Pricing: ${escapeHtml(pricing)}</li><li>Platform: Web</li><li>Verification: Website and listing metadata passed automated checks</li></ul>${sourceLink}<p>Official website: <a href="${escapeHtml(tool.website)}" rel="nofollow noopener">${escapeHtml(tool.name)}</a></p></section>
 <section><h2>What to check before choosing this tool</h2><ul><li>Test it with a task that matches your workflow.</li><li>Confirm current pricing, usage limits and regional availability with the provider.</li><li>Review privacy and data-retention terms before uploading sensitive material.</li><li>Check important outputs for accuracy before relying on them.</li></ul></section>
+<section><h2>How to evaluate the verified capabilities</h2><p>Use the capabilities listed above as a starting checklist, not as a promise that every plan includes every option. Open the provider's official product and documentation pages to confirm how each capability works, which account level is required and whether there are usage limits. Try one realistic example before moving important work into the service.</p><ol><li>Choose one capability that matches a task you actually need to complete.</li><li>Test it with non-sensitive sample information and review the output.</li><li>Check export options, integrations and any limits that affect your workflow.</li><li>Compare the result with another trusted method before depending on it.</li></ol></section>
+<section><h2>Questions to ask during a product trial</h2><p>Does the tool solve the specific problem, or does it only offer a related feature? Is the result repeatable and easy to review? Are privacy settings, support channels and commercial-use terms clear? Product interfaces and plans can change, so verify current details directly with the provider before making a purchase or sharing confidential information.</p></section>
 <section><h2>Related ${escapeHtml(categoryName)} AI tools</h2><ul>${relatedLinks || "<li>Explore more options in the AI Tool Finder.</li>"}</ul></section>
 <p><a href="/finder">Find more AI tools</a> · <a href="/">Browse Anjal AI</a></p></main>`;
       const jsonLd = { "@context": "https://schema.org", "@type": "SoftwareApplication", name: tool.name, description, url: tool.website, applicationCategory: categoryName, operatingSystem: "Web", isPartOf: { "@type": "WebSite", name: "Anjal AI", url: origin }, mainEntityOfPage: { "@type": "WebPage", "@id": canonical }, ...(tool.verified_at ? { dateModified: tool.verified_at } : {}) };
       const out = path.join(dist, "tool", tool.slug, "index.html");
       fs.mkdirSync(path.dirname(out), { recursive: true });
-      fs.writeFileSync(out, render({ title, description, canonical, body, jsonLd, robots: "noindex,follow" }));
+      fs.writeFileSync(out, render({ title, description, canonical, body, jsonLd }));
       autopilotPrerendered++;
     }
   } catch (error) {
