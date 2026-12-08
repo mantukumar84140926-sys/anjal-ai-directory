@@ -56,7 +56,7 @@ function inferCategory(text: string): string {
   return "ai-assistants";
 }
 function extractOfficialFeatures(html: string): string[] {
-  const headings = Array.from(html.matchAll(/<h[2-4]\\b[^>]*>([\\s\\S]*?)<\\/h[2-4]>/gi));
+  const headings = Array.from(html.matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/gi));
   const found: string[] = [];
   const seen = new Set<string>();
   for (let index = 0; index < headings.length; index++) {
@@ -65,11 +65,11 @@ function extractOfficialFeatures(html: string): string[] {
     const start = (headings[index].index || 0) + headings[index][0].length;
     const end = index + 1 < headings.length ? (headings[index + 1].index || html.length) : Math.min(html.length, start + 12000);
     const section = html.slice(start, end);
-    for (const match of section.matchAll(/<li\\b[^>]*>([\\s\\S]*?)<\\/li>/gi)) {
-      const value = decodeHtml(match[1]).replace(/\\s+/g, " ").trim();
+    for (const match of section.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)) {
+      const value = decodeHtml(match[1]).replace(/\s+/g, " ").trim();
       const key = value.toLowerCase();
       if (value.length < 15 || value.length > 180 || seen.has(key)) continue;
-      if (/^(learn more|get started|sign up|contact us|read more|try now|book a demo)\\b/i.test(value)) continue;
+      if (/^(learn more|get started|sign up|contact us|read more|try now|book a demo)\b/i.test(value)) continue;
       seen.add(key);
       found.push(value);
       if (found.length >= 8) return found;
@@ -97,7 +97,7 @@ async function readHomepage(raw: string): Promise<{ title: string; description: 
     }
     if (!response.ok) return null;
     const type = response.headers.get("content-type") || "";
-    if (!/text\\/html|application\\/xhtml\\+xml/i.test(type)) return null;
+    if (!/text\/html|application\/xhtml\+xml/i.test(type)) return null;
     const length = Number(response.headers.get("content-length") || "0");
     if (length > 700000) return null;
     const reader = response.body?.getReader();
@@ -116,7 +116,7 @@ async function readHomepage(raw: string): Promise<{ title: string; description: 
     let offset = 0;
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
     const html = new TextDecoder().decode(bytes);
-    const title = decodeHtml(html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] || meta(html, "og:title"));
+    const title = decodeHtml(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || meta(html, "og:title"));
     const description = meta(html, "description") || meta(html, "og:description");
     if (title.length < 4 || description.length < 45) return null;
     return { title: title.slice(0, 180), description: description.slice(0, 500), finalUrl: url.toString(), features: extractOfficialFeatures(html) };
