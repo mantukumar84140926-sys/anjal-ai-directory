@@ -80,6 +80,28 @@ for (const slug of toolDirs) {
     issues.push({ slug, issue: "missing or incorrect self-canonical", words });
   }
 }
+// The AI Tool Finder is a sitemap landing page and must be crawlable.
+const finderFile = path.join(dist, "finder", "index.html");
+if (!fs.existsSync(finderFile)) {
+  missing++;
+  issues.push({ slug: "finder", issue: "missing prerendered AI Tool Finder HTML", words: 0 });
+} else {
+  const html = fs.readFileSync(finderFile, "utf8");
+  const text = stripHtml(html);
+  const words = text ? text.split(/\s+/).length : 0;
+  const hasNoindex = /<meta\s+name=["']robots["']\s+content=["'][^"']*noindex/i.test(html);
+  const canonicalMatch = html.match(/<link\b(?=[^>]*\brel=["']canonical["'])(?=[^>]*\bhref=["']([^"']+)["'])[^>]*>/i);
+  if (hasNoindex) issues.push({ slug: "finder", issue: "AI Tool Finder is noindex", words });
+  if (words < 180) {
+    short++;
+    issues.push({ slug: "finder", issue: "AI Tool Finder below 180 rendered words", words });
+  }
+  if (!canonicalMatch || canonicalMatch[1] !== "https://anjal-ai-directory.vercel.app/finder") {
+    missingCanonical++;
+    issues.push({ slug: "finder", issue: "missing or incorrect AI Tool Finder self-canonical", words });
+  }
+}
+
 // The Prompt Library is listed in the sitemap, so require its HTML entry point.
 const promptLibraryFile = path.join(dist, "prompts", "index.html");
 if (!fs.existsSync(promptLibraryFile)) {
