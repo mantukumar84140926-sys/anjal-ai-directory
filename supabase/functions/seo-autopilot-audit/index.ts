@@ -47,7 +47,7 @@ function attr(tag: string, name: string): string {
 }
 
 function metaContent(html: string, key: string): string {
-  for (const tag of html.match(/<meta\\b[^>]*>/gi) || []) {
+  for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
     const name = attr(tag, "name") || attr(tag, "property");
     if (name.toLowerCase() === key.toLowerCase()) return attr(tag, "content");
   }
@@ -56,17 +56,17 @@ function metaContent(html: string, key: string): string {
 
 function cleanText(html: string): string {
   return decodeEntities(html
-    .replace(/<(script|style|noscript|svg|nav|footer)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi, " ")
+    .replace(/<(script|style|noscript|svg|nav|footer)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
     .replace(/<!--[\\s\\S]*?-->/g, " ")
     .replace(/<[^>]+>/g, " "))
-    .replace(/\\s+/g, " ").trim();
+    .replace(/\s+/g, " ").trim();
 }
 
 function canonicalize(raw: string): string | null {
   const url = sameSiteUrl(raw);
   if (!url) return null;
   url.search = "";
-  const path = url.pathname.length > 1 ? url.pathname.replace(/\\/+$/, "") : "/";
+  const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : "/";
   return url.origin + path;
 }
 
@@ -113,7 +113,7 @@ async function fetchSameSite(rawUrl: string, maxBytes = MAX_HTML_BYTES): Promise
     }
     if (!response.ok) return { ok: false, status: response.status, url: current.toString(), html: "", error: "HTTP response was not successful" };
     const contentType = response.headers.get("content-type") || "";
-    if (!/text\\/html|application\\/xhtml\\+xml|application\\/xml|text\\/plain/i.test(contentType)) {
+    if (!/text\/html|application\/xhtml\+xml|application\/xml|text\/plain/i.test(contentType)) {
       return { ok: false, status: response.status, url: current.toString(), html: "", error: "Unexpected content type: " + contentType };
     }
     const contentLength = Number(response.headers.get("content-length") || "0");
@@ -129,7 +129,7 @@ async function getSitemapUrls(): Promise<{ urls: string[]; issues: Issue[]; site
   const robots = await fetchSameSite(SITE_ORIGIN + "/robots.txt", 100_000);
   let sitemapUrl = SITE_ORIGIN + "/sitemap.xml";
   if (robots.ok) {
-    const directive = robots.html.match(/^\\s*Sitemap:\\s*(https?:\\/\\/\\S+)/im)?.[1];
+    const directive = robots.html.match(/^\s*Sitemap:\s*(https?:\/\/\S+)/im)?.[1];
     if (directive) {
       const parsed = sameSiteUrl(directive);
       if (parsed) sitemapUrl = parsed.toString();
@@ -147,9 +147,9 @@ async function getSitemapUrls(): Promise<{ urls: string[]; issues: Issue[]; site
 
   const sitemapDocuments = [first.html];
   const sitemapUrls = [sitemapUrl];
-  const firstIsIndex = /<sitemapindex\\b/i.test(first.html);
+  const firstIsIndex = /<sitemapindex\b/i.test(first.html);
   if (firstIsIndex) {
-    const childUrls = [...first.html.matchAll(/<loc>([\\s\\S]*?)<\\/loc>/gi)]
+    const childUrls = [...first.html.matchAll(/<loc>([\s\S]*?)<\/loc>/gi)]
       .map(match => decodeEntities(match[1].trim()))
       .map(value => sameSiteUrl(value))
       .filter((value): value is URL => Boolean(value))
@@ -164,7 +164,7 @@ async function getSitemapUrls(): Promise<{ urls: string[]; issues: Issue[]; site
   const seen = new Set<string>();
   const urls: string[] = [];
   for (const document of sitemapDocuments) {
-    for (const match of document.matchAll(/<loc>([\\s\\S]*?)<\\/loc>/gi)) {
+    for (const match of document.matchAll(/<loc>([\s\S]*?)<\/loc>/gi)) {
       const parsed = sameSiteUrl(decodeEntities(match[1].trim()));
       if (!parsed) continue;
       const value = parsed.toString();
@@ -184,13 +184,13 @@ async function getSitemapUrls(): Promise<{ urls: string[]; issues: Issue[]; site
 
 function inspectPage(url: string, html: string, finalUrl: string): { issues: Issue[]; title: string; description: string; words: number; metrics: Record<string, number | boolean> } {
   const issues: Issue[] = [];
-  const title = decodeEntities(html.match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] || "").trim();
+  const title = decodeEntities(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "").trim();
   const description = metaContent(html, "description");
-  const canonicalTag = (html.match(/<link\\b[^>]*>/gi) || []).find(tag => attr(tag, "rel").toLowerCase().split(/\\s+/).includes("canonical"));
+  const canonicalTag = (html.match(/<link\b[^>]*>/gi) || []).find(tag => attr(tag, "rel").toLowerCase().split(/\\s+/).includes("canonical"));
   const canonical = canonicalTag ? canonicalize(attr(canonicalTag, "href")) : null;
   const expectedCanonical = canonicalize(url);
   const robots = metaContent(html, "robots").toLowerCase();
-  const h1Count = (html.match(/<h1\\b[^>]*>/gi) || []).length;
+  const h1Count = (html.match(/<h1\b[^>]*>/gi) || []).length;
   const words = cleanText(html).split(/\\s+/).filter(Boolean).length;
   const jsonLdScripts = [...html.matchAll(/<script\\b[^>]*type=[\\\"']application\\/ld\\+json[\\\"'][^>]*>([\\s\\S]*?)<\\/script>/gi)];
   let validJsonLd = false;
@@ -286,11 +286,11 @@ Deno.serve(async (req: Request) => {
     const descriptionGroups = new Map<string, string[]>();
     for (const page of pageResults) {
       if (page.title) {
-        const key = page.title.toLowerCase().replace(/\\s+/g, " ").trim();
+        const key = page.title.toLowerCase().replace(/\s+/g, " ").trim();
         titleGroups.set(key, [...(titleGroups.get(key) || []), page.url]);
       }
       if (page.description) {
-        const key = page.description.toLowerCase().replace(/\\s+/g, " ").trim();
+        const key = page.description.toLowerCase().replace(/\s+/g, " ").trim();
         descriptionGroups.set(key, [...(descriptionGroups.get(key) || []), page.url]);
       }
     }
