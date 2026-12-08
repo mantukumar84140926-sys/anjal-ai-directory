@@ -104,7 +104,9 @@ export function useDirectoryTools() {
       domains.add(domain);
       return true;
     });
-    return [...curatedTools, ...additions];
+    // Supabase returns verified published discoveries newest-first; keep them ahead of the static catalog.
+    // This prevents the first seeded catalog entry (ChatGPT) from permanently occupying the top position.
+    return [...additions, ...curatedTools];
   }, [published]);
 
   return { tools: directoryTools, loading };
