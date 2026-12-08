@@ -404,8 +404,8 @@ const curatedToolProfiles = {
     "sourceUrl": "https://www.chatiq.ai/"
   },
   "surfer-ai": {
-    seoTitle: "Surfer SEO: Content Optimization & AI Visibility | Anjal AI",
-    seoDescription: "Explore Surfer SEO Content Editor, keyword research, Topical Map, Content Audit and AI visibility tools. See how to use them and what to verify.",
+    seoTitle: "Surfer SEO Tool: Content Optimization & AI Search | Anjal AI",
+    seoDescription: "Explore the Surfer SEO tool for content optimization, keyword research, Content Editor, Topical Map and AI visibility. Learn practical workflows and limits.",
     overview: "Surfer is an SEO content and AI-search visibility platform for planning, writing, optimizing and reviewing website content. Its official product information describes Content Editor guidance based on search results, keyword research, Topical Map for topic planning, Content Audit for refreshing existing pages and AI visibility tracking across supported assistants. These tools can help organize an editorial workflow, but they do not replace original expertise, fact-checking or a clear understanding of search intent.",
     bestFor: ["Planning topic clusters and content briefs from keyword and competitor research", "Improving an existing article with search-intent and content-coverage guidance", "Writing or editing content with live SEO and AI Search feedback", "Finding content refresh opportunities through a site audit", "Monitoring how a brand appears in supported AI search experiences"],
     workflow: ["Choose one primary search intent and a clear target audience for the page.", "Use keyword research and Topical Map to find related questions, subtopics and gaps without creating overlapping pages.", "Create a Content Editor for the primary topic and review the suggested structure against the actual reader need.", "Draft with original examples, first-hand experience and trustworthy sources; use AI drafting only as a starting point.", "Check facts, source links, headings, internal links and readability before publishing.", "Use Content Audit and Search Console performance to decide which pages deserve the next refresh."],
