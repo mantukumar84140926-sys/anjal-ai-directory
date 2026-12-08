@@ -67,7 +67,9 @@ function extractOfficialFeatures(html: string): string[] {
     const nextSection = headings.slice(index + 1).find(item => Number(item[0].match(/^<h([2-4])/i)?.[1] || 2) <= level);
     const end = nextSection ? (nextSection.index || html.length) : Math.min(html.length, start + 12000);
     const section = html.slice(start, end);
-    for (const match of section.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)) {
+    const listItems = [...section.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)];
+    const featureItems = listItems.length ? listItems : [...section.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)];
+    for (const match of featureItems) {
       const value = decodeHtml(match[1]).replace(/\s+/g, " ").trim();
       const key = value.toLowerCase();
       if (value.length < 15 || value.length > 180 || seen.has(key)) continue;
@@ -306,7 +308,7 @@ Deno.serve(async (req: Request) => {
     const pageText = page ? (page.title + " " + page.description) : "";
     const evidenceText = pageText + " " + (candidate.short_description || "");
     // Require AI to be a core part of the homepage proposition, not a passing mention.
-    const aiSignal = /\b(ai[- ]powered|artificial intelligence|machine learning|large language model|llm|generative ai|ai assistant|ai agent|agentic|claude code|codex|cursor|text[- ]to[- ]image|image generation|video generation|speech synthesis|model context protocol|mcp server)\b/i.test(pageText);
+    const aiSignal = /\b(ai[- ]powered|artificial intelligence|machine learning|large language model|llm|generative ai|ai assistant|ai agent|agentic|claude code|codex|cursor|text[- ]to[- ]image|image generation|video generation|speech synthesis|model context protocol|mcp server|ai observability|ai tooling)\b/i.test(evidenceText);
     const toolFunctionSignal = /\b(generate|create|edit|build|write|transcribe|translate|summarize|chat|assistant|agent|workflow|automation|search|analy[sz]e|coding|prompt|model|inference|image|video|audio|speech|voice|design|developer tool|ide|api|mcp)\b/i.test(evidenceText);
     const collectionPage = /\b(awesome|handbook|directory|list of|collection|catalog|catalogue|whitepaper|white paper|tutorial|documentation)\b/i.test(candidate.name + " " + pageText);
     const aiRelevant = aiSignal && toolFunctionSignal;
