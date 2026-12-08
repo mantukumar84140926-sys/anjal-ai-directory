@@ -53,8 +53,54 @@ const categorySlugs = [...new Set(rawCategories.map(mapCategory))].sort();
 if (uniqueSlugs.length < 900) throw new Error(`Unexpectedly small de-duplicated catalog after exclusions: ${uniqueSlugs.length} entries`);
 
 const origin = (process.env.VITE_SITE_URL || "https://anjal-ai-directory.vercel.app").replace(/\/$/, "");
-const urls = ["/", "/finder", "/prompts", ...categorySlugs.map(slug => `/category/${slug}`), ...indexableToolSlugs.map(slug => `/tool/${slug}`), ...curatedPromptSlugs.map(slug => `/prompt/${slug}`)];
+
+// Add only autopilot listings that passed official-site feature verification and
+// the same content requirements enforced by the prerenderer. Never include
+// unverified, duplicate, thin or curated-catalog-overlapping records.
+const autopilotToolSlugs = [];
+const supabaseUrl = process.env.ANJAL_SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+if (supabaseUrl && supabaseKey) {
+  try {
+    const endpoint = new URL("/rest/v1/ai_tool_discoveries", supabaseUrl);
+    endpoint.searchParams.set("select", "slug,name,official_url,short_description,seo_description,features,verification_status,publication_status");
+    endpoint.searchParams.set("publication_status", "eq.published");
+    endpoint.searchParams.set("verification_status", "eq.verified");
+    endpoint.searchParams.set("order", "published_at.desc");
+    endpoint.searchParams.set("limit", "500");
+    const response = await fetch(endpoint, {
+      headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) throw new Error(`Supabase returned HTTP ${response.status}`);
+    const rows = await response.json();
+    const knownSlugs = new Set(uniqueSlugs);
+    const knownDomains = new Set(entries.map(item => {
+      try { return new URL(item.website).hostname.replace(/^www\\./, "").toLowerCase(); } catch { return ""; }
+    }));
+    for (const row of rows) {
+      const slug = String(row.slug || "");
+      const name = String(row.name || "").trim();
+      const description = String(row.seo_description || row.short_description || "").trim();
+      const features = Array.isArray(row.features) ? row.features.filter(value => typeof value === "string" && value.trim().length >= 15 && value.trim().length <= 180) : [];
+      let website;
+      try { website = new URL(row.official_url); } catch { continue; }
+      const domain = website.hostname.replace(/^www\\./, "").toLowerCase();
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !name || website.protocol !== "https:" ||
+          description.length < 120 || new Set(features.map(value => value.trim().toLowerCase())).size < 3 ||
+          knownSlugs.has(slug) || knownDomains.has(domain)) continue;
+      knownSlugs.add(slug);
+      knownDomains.add(domain);
+      autopilotToolSlugs.push(slug);
+    }
+  } catch (error) {
+    console.error("Autopilot sitemap lookup failed; only editorially reviewed pages will be submitted:", error instanceof Error ? error.message : String(error));
+  }
+} else {
+  console.warn("Autopilot sitemap lookup skipped: Supabase build environment is not configured.");
+}
+const urls = ["/", "/finder", "/prompts", ...categorySlugs.map(slug => `/category/${slug}`), ...indexableToolSlugs.map(slug => `/tool/${slug}`), ...autopilotToolSlugs.map(slug => `/tool/${slug}`), ...curatedPromptSlugs.map(slug => `/prompt/${slug}`)];
 const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url => `  <url><loc>${origin}${url}</loc></url>`).join("\n")}\n</urlset>\n`;
 fs.mkdirSync(path.join(root, "public"), { recursive: true });
 fs.writeFileSync(path.join(root, "public", "sitemap-static.xml"), xml);
-console.log(`Generated static sitemap with ${urls.length} URLs, including ${indexableToolSlugs.length} editorially profiled tool pages and ${curatedPromptSlugs.length} curated prompt pages; withheld ${withheldToolSlugs} thin tool pages pending editorial review.`);
+console.log(`Generated static sitemap with ${urls.length} URLs, including ${indexableToolSlugs.length} editorially profiled and ${autopilotToolSlugs.length} feature-verified autopilot tool pages plus ${curatedPromptSlugs.length} curated prompt pages; withheld ${withheldToolSlugs} thin curated tool pages pending editorial review.`);
