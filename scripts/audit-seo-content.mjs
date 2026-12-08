@@ -80,6 +80,28 @@ for (const slug of toolDirs) {
     issues.push({ slug, issue: "missing or incorrect self-canonical", words });
   }
 }
+// The Prompt Library is listed in the sitemap, so require its HTML entry point.
+const promptLibraryFile = path.join(dist, "prompts", "index.html");
+if (!fs.existsSync(promptLibraryFile)) {
+  missing++;
+  issues.push({ slug: "prompts", issue: "missing prerendered Prompt Library HTML", words: 0 });
+} else {
+  const html = fs.readFileSync(promptLibraryFile, "utf8");
+  const text = stripHtml(html);
+  const words = text ? text.split(/\s+/).length : 0;
+  const hasNoindex = /<meta\s+name=["']robots["']\s+content=["'][^"']*noindex/i.test(html);
+  const canonicalMatch = html.match(/<link\b(?=[^>]*\brel=["']canonical["'])(?=[^>]*\bhref=["']([^"']+)["'])[^>]*>/i);
+  if (hasNoindex) issues.push({ slug: "prompts", issue: "Prompt Library is noindex", words });
+  if (words < 180) {
+    short++;
+    issues.push({ slug: "prompts", issue: "Prompt Library below 180 rendered words", words });
+  }
+  if (!canonicalMatch || canonicalMatch[1] !== "https://anjal-ai-directory.vercel.app/prompts") {
+    missingCanonical++;
+    issues.push({ slug: "prompts", issue: "missing or incorrect Prompt Library self-canonical", words });
+  }
+}
+
 console.log("[SEO content audit] Sitemap URLs:", sitemapUrls.length);
 console.log("[SEO content audit] Sitemap tool URLs:", toolSlugs.length);
 console.log("[SEO content audit] All prerendered tool pages checked:", checked);
