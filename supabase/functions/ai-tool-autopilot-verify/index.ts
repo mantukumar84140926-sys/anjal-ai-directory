@@ -42,6 +42,16 @@ function meta(html: string, key: string): string {
   return "";
 }
 
+function buildDirectorySeoTitle(name: string, category: string): string {
+  const categoryLabel = category.replace(/-/g, " ").trim();
+  const preferred = `${name} — ${categoryLabel} AI Tool | Anjal AI`;
+  if (preferred.length >= 30 && preferred.length <= 60) return preferred;
+  const alternate = `${name} AI Tool Directory | Anjal AI`;
+  if (alternate.length >= 30 && alternate.length <= 60) return alternate;
+  const prefix = `${name} ${categoryLabel} AI tool directory`;
+  return `${prefix.slice(0, 50).trimEnd()} | Anjal AI`;
+}
+
 function inferCategory(text: string): string {
   const value = text.toLowerCase();
   if (/image|diffusion|text.to.image/.test(value)) return "image-generation";
@@ -393,7 +403,8 @@ Deno.serve(async (req: Request) => {
     const hasVerifiedFeatures = Boolean(page && verifiedFeatures.length >= 3);
     const canAutoPublish = Boolean(page && hasVerifiedFeatures && aiRelevant && !collectionPage && nameMatch && sourceEvidencePresent && score >= 90);
     const category = candidate.category || inferCategory((candidate.name || "") + " " + (candidate.short_description || ""));
-    const seoTitle = page ? (page.title.length <= 60 ? page.title : candidate.name + " AI Tool | Anjal AI").slice(0, 60) : null;
+    // Generate a title for Anjal's directory page, not a copy of the provider homepage title.
+    const seoTitle = page ? buildDirectorySeoTitle(candidate.name, category) : null;
     const seoDescription = page ? (page.description.length <= 160 ? page.description : page.description.slice(0, 157) + "...") : null;
     const now = new Date().toISOString();
     const update = await supabase.from("ai_tool_discoveries").update({
