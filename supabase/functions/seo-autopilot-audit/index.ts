@@ -186,13 +186,13 @@ function inspectPage(url: string, html: string, finalUrl: string): { issues: Iss
   const issues: Issue[] = [];
   const title = decodeEntities(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "").trim();
   const description = metaContent(html, "description");
-  const canonicalTag = (html.match(/<link\b[^>]*>/gi) || []).find(tag => attr(tag, "rel").toLowerCase().split(/\\s+/).includes("canonical"));
+  const canonicalTag = (html.match(/<link\b[^>]*>/gi) || []).find(tag => attr(tag, "rel").toLowerCase().split(/\s+/).includes("canonical"));
   const canonical = canonicalTag ? canonicalize(attr(canonicalTag, "href")) : null;
   const expectedCanonical = canonicalize(url);
   const robots = metaContent(html, "robots").toLowerCase();
   const h1Count = (html.match(/<h1\b[^>]*>/gi) || []).length;
-  const words = cleanText(html).split(/\\s+/).filter(Boolean).length;
-  const jsonLdScripts = [...html.matchAll(/<script\\b[^>]*type=[\\\"']application\\/ld\\+json[\\\"'][^>]*>([\\s\\S]*?)<\\/script>/gi)];
+  const words = cleanText(html).split(/\s+/).filter(Boolean).length;
+  const jsonLdScripts = [...html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
   let validJsonLd = false;
   for (const script of jsonLdScripts) {
     try { JSON.parse(script[1]); validJsonLd = true; } catch { /* continue to next JSON-LD block */ }
