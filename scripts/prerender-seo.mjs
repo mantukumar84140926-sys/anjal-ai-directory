@@ -879,7 +879,8 @@ Object.assign(curatedToolProfiles, {
     ]
   },
   "perplexity": {
-    seoTitle: "Perplexity AI — Cited Search & Research | Anjal AI",
+    seoTitle: "Perplexity AI Assistant & Search | Anjal AI",
+    seoDescription: "Explore Perplexity AI assistant, web search, cited answers and Deep Research. Learn how it works, compare plan limits and visit the official website.",
     overview: "Perplexity is an AI answer and research platform that searches the open web and returns synthesized answers with linked citations. Its current product suite includes Search for source-backed answers, Pro Search for more involved research, Deep Research for structured reports, Computer for multi-step work across files and connected apps, Comet for AI-assisted browsing, and APIs for developers. Perplexity can route work across multiple models and connect web information with files or approved app context. It is useful when a user wants to move from a question to evidence, analysis or a finished research deliverable in one workflow.",
     bestFor: ["Getting concise answers grounded in current web sources", "Researching complex topics with Pro Search or Deep Research", "Comparing evidence and checking claims through inline citations", "Working with uploaded files and connected sources in supported plans", "Delegating multi-step research and deliverable creation to Computer", "Adding search-grounded answers to applications through Perplexity APIs"],
     workflow: ["Start with a focused question and state the time period, geography or source types that matter.", "Use standard Search for a quick answer, Pro Search for deeper investigation or Deep Research for a structured report.", "Open the cited sources and check whether they directly support each important claim.", "For file or app-based work, connect only the sources needed and review access permissions.", "For a decision or published report, record the search scope, verify key facts independently and note gaps or conflicting evidence."],
@@ -890,7 +891,9 @@ Object.assign(curatedToolProfiles, {
       { question: "What is Perplexity AI?", answer: "Perplexity is an AI answer engine that searches the web and produces concise responses with citations linking to source material." },
       { question: "Does Perplexity provide sources?", answer: "Yes. Perplexity describes inline citations and links to the sources used for its answers. Users should open those sources and verify important claims." },
       { question: "What is the difference between Search and Deep Research?", answer: "Search is suited to focused questions and cited answers. Deep Research breaks a complex question into subtasks, searches many sources and produces a structured report." },
-      { question: "What is Perplexity Computer?", answer: "Computer is Perplexity's agentic workspace for multi-step research and tasks involving the web, files and connected apps. Access and connectors depend on the account." }
+      { question: "What is Perplexity Computer?", answer: "Computer is Perplexity's agentic workspace for multi-step research and tasks involving the web, files and connected apps. Access and connectors depend on the account." },
+      { question: "What is the official Perplexity AI website?", answer: "The official Perplexity website is https://www.perplexity.ai. Anjal AI is an independent directory; use the provider site to create an account and confirm current features, plans and availability." },
+      { question: "Is Perplexity an AI assistant or a search engine?", answer: "Perplexity combines conversational AI with web search. It generates synthesized answers with source links, which can help with question answering and research. Open the linked pages and check that they support important claims before relying on the answer." }
     ]
   },
   "google-veo": {
@@ -1482,7 +1485,7 @@ const titleOverrides = {
   "subpals": "SubPals — YouTube Creator Tools | Anjal AI",
   "digital-first-ai": "DFIRST AI (formerly Digital First AI) | Anjal AI",
   "chatiq": "ChatIQ — AI Customer Support Chatbot | Anjal AI",
-  "perplexity": "Perplexity AI Search & Research Tool | Anjal AI",
+  "perplexity": "Perplexity AI Assistant & Search | Anjal AI",
   "surfer-ai": "Surfer SEO Tool: Content Optimization & AI Search | Anjal AI"
 };
 const categoryToolLabels = {
@@ -1655,7 +1658,7 @@ for (const tool of catalog) {
   const profile = curatedToolProfiles[tool.slug] || (tool.slug === "perplexity-ai" ? curatedToolProfiles.perplexity : null) || (tool.name.toLowerCase() === "chatgpt" ? curatedToolProfiles.chatgpt : null);
   const rawTitle = `${tool.name} — ${categoryToolLabel} Tool | Anjal AI`;
   const title = titleOverrides[tool.slug] || profile?.seoTitle || (tool.slug === "perplexity" ? "Perplexity AI: Features, Uses & Free Search | Anjal AI" : rawTitle.length <= 60 ? rawTitle : `${tool.name} — AI Tool | Anjal AI`);
-  const description = listingDescriptions[tool.slug] || (tool.slug === "perplexity" ? "Discover Perplexity AI search, cited answers and Deep Research. Explore research uses, source-checking tips, limitations and official plan details." : tool.slug === "surfer-ai" ? "Explore Surfer SEO for content optimization, keyword research, Content Audit and AI visibility. See practical workflows, limits and official product details." : profile?.seoDescription || profileDescriptions[tool.slug] || `${tool.name} is an AI tool listed in Anjal AI under ${categoryName}. Explore its official website, category and directory information.`);
+  const description = listingDescriptions[tool.slug] || (tool.slug === "perplexity" ? "Explore Perplexity AI assistant, web search, cited answers and Deep Research. Learn how it works, compare plan limits and visit the official website." : tool.slug === "surfer-ai" ? "Explore Surfer SEO for content optimization, keyword research, Content Audit and AI visibility. See practical workflows, limits and official product details." : profile?.seoDescription || profileDescriptions[tool.slug] || `${tool.name} is an AI tool listed in Anjal AI under ${categoryName}. Explore its official website, category and directory information.`);
   const related = catalog.filter(x => x.slug !== tool.slug && categoryForTool(x) === category).slice(0, 8);
   const relatedLinks = related.map(x => `<li><a href="/tool/${encodeURIComponent(x.slug)}">${escapeHtml(x.name)}</a></li>`).join("");
   const profileSections = profile ? `<section><h2>About ${escapeHtml(tool.name)}</h2><p>${escapeHtml(profile.overview)}</p></section>
