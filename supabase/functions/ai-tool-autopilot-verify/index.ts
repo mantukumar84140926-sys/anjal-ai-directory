@@ -169,25 +169,25 @@ function extractMarkdownFeatures(markdown: string): string[] {
   // bullet list without a dedicated "Features" heading. Use only concrete
   // action-bearing bullets as a fallback; never invent features from prose.
   if (found.length < 3) {
-    const capability = /\\b(generate|create|edit|build|write|transcribe|translate|summari[sz]e|chat|agent|workflow|automat|search|analy[sz]e|code|prompt|model|image|video|audio|speech|voice|design|integrat|export|collaborat|track|manage|convert|extract|deploy|debug|test|plan|research|learn|teach|support|connect|query|read|write|invoke|monitor|compare|record|meeting|memory|permission)\\b/i;
+    const capability = /\b(generate|create|edit|build|write|transcribe|translate|summari[sz]e|chat|agent|workflow|automat|search|analy[sz]e|code|prompt|model|image|video|audio|speech|voice|design|integrat|export|collaborat|track|manage|convert|extract|deploy|debug|test|plan|research|learn|teach|support|connect|query|read|write|invoke|monitor|compare|record|meeting|memory|permission)\b/i;
     const ignoredSection = /^(installation|install|quick ?start|getting started|usage|development|contributing|license|acknowledg?ments|credits|support|faq|table of contents)$/i;
     let inIgnoredSection = false;
     for (const line of lines) {
-      const heading = line.match(/^\\s*#{1,4}\\s+(.+)$/);
+      const heading = line.match(/^\s*#{1,4}\s+(.+)$/);
       if (heading) {
         inIgnoredSection = ignoredSection.test(heading[1].replace(/[*_`]/g, "").trim());
         continue;
       }
       if (inIgnoredSection) continue;
-      const bullet = line.match(/^\\s*[-*+]\\s+(.+)$/);
+      const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
       if (!bullet) continue;
-      const value = bullet[1].replace(/!\\[[^\\]]*\\]\\([^)]+\\)/g, " ")
-        .replace(/\\[([^\\]]+)\\]\\([^)]+\\)/g, "$1")
+      const value = bullet[1].replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
         .replace(/`([^`]+)`/g, "$1").replace(/<[^>]+>/g, " ")
-        .replace(/[*_~]/g, "").replace(/\\s+/g, " ").trim();
+        .replace(/[*_~]/g, "").replace(/\s+/g, " ").trim();
       const key = value.toLowerCase();
       if (value.length < 24 || value.length > 220 || seen.has(key) || !capability.test(value)) continue;
-      if (/^(install|run|npm|pnpm|yarn|cargo|pip|docker|git clone|cd )\\b/i.test(value)) continue;
+      if (/^(install|run|npm|pnpm|yarn|cargo|pip|docker|git clone|cd )\b/i.test(value)) continue;
       seen.add(key);
       found.push(value);
       if (found.length >= 8) break;
