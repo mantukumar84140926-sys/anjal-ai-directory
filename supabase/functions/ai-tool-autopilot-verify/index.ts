@@ -83,32 +83,58 @@ function inferCategory(text: string): string {
   return "ai-assistants";
 }
 function extractOfficialFeatures(html: string): string[] {
-  const headings = Array.from(html.matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/gi));
   const found: string[] = [];
   const seen = new Set<string>();
+  const add = (raw: unknown) => {
+    if (typeof raw !== "string") return;
+    const value = decodeHtml(raw).replace(/\s+/g, " ").trim();
+    const key = value.toLowerCase();
+    if (value.length < 15 || value.length > 220 || seen.has(key)) return;
+    if (/^(learn more|get started|sign up|contact us|read more|try now|book a demo|home|pricing|about us)\b/i.test(value)) return;
+    if (/^(cookie policy|privacy policy|terms of service|all rights reserved)\b/i.test(value)) return;
+    seen.add(key);
+    found.push(value);
+  };
+
+  // Prefer explicit, machine-readable feature lists published by the official site.
+  for (const match of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const parsed = JSON.parse(match[1].replace(/&quot;/g, '"'));
+      const visit = (node: any) => {
+        if (!node || typeof node !== "object") return;
+        if (Array.isArray(node)) { for (const child of node) visit(child); return; }
+        const featureList = node.featureList ?? node.hasFeature;
+        if (typeof featureList === "string") add(featureList);
+        else if (Array.isArray(featureList)) for (const item of featureList) add(typeof item === "string" ? item : item?.name);
+        for (const child of Object.values(node)) if (child && typeof child === "object") visit(child);
+      };
+      visit(parsed);
+    } catch { /* Ignore malformed third-party JSON-LD; HTML evidence is checked below. */ }
+    if (found.length >= 8) return found.slice(0, 8);
+  }
+
+  const headings = Array.from(html.matchAll(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/gi));
+  const featureHeading = /feature|capabilit|what (?:you can do|it does|you get)|key benefit|product function|use cases?|why (?:choose|use)|how it works|workflow|what we offer|solutions|services|products|built for|designed for|功能|能力|特性|优势|使用场景|功能介绍/i;
   for (let index = 0; index < headings.length; index++) {
     const heading = decodeHtml(headings[index][1]).toLowerCase();
-    if (!/feature|capabilit|what (?:you can do|it does)|key benefit|product function|use cases?|why (?:choose|use)|how it works|workflow|what we offer|功能|能力|特性|优势|使用场景|功能介绍/.test(heading)) continue;
-    const level = Number(headings[index][0].match(/^<h([2-4])/i)?.[1] || 2);
+    if (!featureHeading.test(heading)) continue;
+    const level = Number(headings[index][0].match(/^<h([1-4])/i)?.[1] || 2);
     const start = (headings[index].index || 0) + headings[index][0].length;
-    const nextSection = headings.slice(index + 1).find(item => Number(item[0].match(/^<h([2-4])/i)?.[1] || 2) <= level);
-    const end = nextSection ? (nextSection.index || html.length) : Math.min(html.length, start + 12000);
+    const nextSection = headings.slice(index + 1).find(item => Number(item[0].match(/^<h([1-4])/i)?.[1] || 2) <= level);
+    const end = nextSection ? (nextSection.index || html.length) : Math.min(html.length, start + 16000);
     const section = html.slice(start, end);
     const listItems = [...section.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)];
     const featureItems = listItems.length ? listItems : [...section.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)];
     for (const match of featureItems) {
-      const value = decodeHtml(match[1]).replace(/\s+/g, " ").trim();
-      const key = value.toLowerCase();
-      if (value.length < 15 || value.length > 180 || seen.has(key)) continue;
-      if (/^(learn more|get started|sign up|contact us|read more|try now|book a demo)\b/i.test(value)) continue;
-      seen.add(key);
-      found.push(value);
-      if (found.length >= 8) return found;
+      const value = decodeHtml(match[1]);
+      // Avoid counting generic navigation/CTA copy as a product capability.
+      if (!/\b(generate|create|edit|build|write|transcribe|translate|summari[sz]e|chat|assistant|agent|workflow|automat|search|analy[sz]e|code|prompt|model|image|video|audio|speech|voice|design|integrat|export|collaborat|track|manage|convert|extract|deploy|debug|test|plan|research|learn|teach|support)\b/i.test(value)) continue;
+      add(value);
+      if (found.length >= 8) return found.slice(0, 8);
     }
   }
-  return found;
+  return found.slice(0, 8);
 }
-
 function extractMarkdownFeatures(markdown: string): string[] {
   const lines = markdown.replace(/\r/g, "").split("\n");
   const found: string[] = [];
@@ -165,7 +191,7 @@ async function readGitHubReadme(itemUrl: string, officialUrl: string): Promise<{
     const markdown = new TextDecoder().decode(bytes);
     const officialHost = official.hostname.toLowerCase().replace(/^www\./, "");
     const linkedHosts = [...markdown.matchAll(/https:\/\/[^\s<>)\]]+/gi)]
-      .map(match => safeUrl(match[0].replace(/[.,;]+$/, ""))?.hostname.toLowerCase().replace(/^www\./, "") || "")
+      .map(match => allowedHttpsUrl(match[0].replace(/[.,;]+$/, ""))?.hostname.toLowerCase().replace(/^www\./, "") || "")
       .filter(Boolean);
     if (!linkedHosts.includes(officialHost)) return empty;
     return {
