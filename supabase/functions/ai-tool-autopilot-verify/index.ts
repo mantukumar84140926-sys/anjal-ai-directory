@@ -165,7 +165,35 @@ function extractMarkdownFeatures(markdown: string): string[] {
       if (found.length >= 8) return found;
     }
   }
-  return found;
+  // Some maintained project READMEs document real capabilities as a plain
+  // bullet list without a dedicated "Features" heading. Use only concrete
+  // action-bearing bullets as a fallback; never invent features from prose.
+  if (found.length < 3) {
+    const capability = /\\b(generate|create|edit|build|write|transcribe|translate|summari[sz]e|chat|agent|workflow|automat|search|analy[sz]e|code|prompt|model|image|video|audio|speech|voice|design|integrat|export|collaborat|track|manage|convert|extract|deploy|debug|test|plan|research|learn|teach|support|connect|query|read|write|invoke|monitor|compare|record|meeting|memory|permission)\\b/i;
+    const ignoredSection = /^(installation|install|quick ?start|getting started|usage|development|contributing|license|acknowledg?ments|credits|support|faq|table of contents)$/i;
+    let inIgnoredSection = false;
+    for (const line of lines) {
+      const heading = line.match(/^\\s*#{1,4}\\s+(.+)$/);
+      if (heading) {
+        inIgnoredSection = ignoredSection.test(heading[1].replace(/[*_`]/g, "").trim());
+        continue;
+      }
+      if (inIgnoredSection) continue;
+      const bullet = line.match(/^\\s*[-*+]\\s+(.+)$/);
+      if (!bullet) continue;
+      const value = bullet[1].replace(/!\\[[^\\]]*\\]\\([^)]+\\)/g, " ")
+        .replace(/\\[([^\\]]+)\\]\\([^)]+\\)/g, "$1")
+        .replace(/`([^`]+)`/g, "$1").replace(/<[^>]+>/g, " ")
+        .replace(/[*_~]/g, "").replace(/\\s+/g, " ").trim();
+      const key = value.toLowerCase();
+      if (value.length < 24 || value.length > 220 || seen.has(key) || !capability.test(value)) continue;
+      if (/^(install|run|npm|pnpm|yarn|cargo|pip|docker|git clone|cd )\\b/i.test(value)) continue;
+      seen.add(key);
+      found.push(value);
+      if (found.length >= 8) break;
+    }
+  }
+  return found.slice(0, 8);
 }
 
 async function readGitHubReadme(itemUrl: string, officialUrl: string): Promise<{ checked: boolean; url: string | null; summary: string; features: string[] }> {
@@ -440,7 +468,13 @@ Deno.serve(async (req: Request) => {
     const collectionPage = /\b(awesome|handbook|directory|list of|collection|catalog|catalogue|whitepaper|white paper|tutorial|documentation)\b/i.test(candidate.name + " " + pageText + " " + repositoryEvidence.summary);
     const aiRelevant = aiSignal && toolFunctionSignal;
     const nameTokens = candidate.name.toLowerCase().split(/[^a-z0-9]+/).filter((token: string) => token.length >= 4 && !["tool","platform","online","official"].includes(token));
-    const nameMatch = nameTokens.length > 0 && nameTokens.some((token: string) => pageText.toLowerCase().includes(token));
+    const identityText = pageText + " " + candidate.official_url + " " +
+      (typeof evidence.item_url === "string" ? evidence.item_url : "");
+    // Brand identity may be present in the official URL or its linked source
+    // repository even when the homepage title uses a localized spelling.
+    const nameMatch = nameTokens.length > 0 && nameTokens.some((token: string) =>
+      pageText.toLowerCase().includes(token) || identityText.toLowerCase().includes(token)
+    );
     const score = (safeUrl ? 20 : 0) + (page ? 25 : 0) + (page && page.description.length >= 80 ? 10 : 0) +
       (aiRelevant ? 25 : 0) + (nameMatch ? 10 : 0) + (sourceEvidencePresent ? 10 : 0);
     const hasVerifiedFeatures = Boolean(page && verifiedFeatures.length >= 3);
