@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Search, Sparkles, SlidersHorizontal, X, Moon, Sun, ArrowRight, Compass, WandSparkles, Layers3, ShieldCheck } from "lucide-react";
 import { Link, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
 import { useDirectoryTools } from "@/hooks/useDirectoryTools";
@@ -8,16 +8,16 @@ import { SEO } from "@/components/SEO";
 import { PushNotifications } from "@/components/PushNotifications";
 import { trackPageView } from "@/lib/analytics";
 import { useTheme } from "@/context/ThemeContext";
-import Finder from "@/pages/Finder";
-import CategoryDetail from "@/pages/CategoryDetail";
-import ToolDetail from "@/pages/ToolDetail";
-import Submit from "@/pages/Submit";
-import Claim from "@/pages/Claim";
-import Go from "@/pages/Go";
-import Privacy from "@/pages/Privacy";
-import Terms from "@/pages/Terms";
-import PromptLibrary from "@/pages/PromptLibrary";
-import PromptDetail from "@/pages/PromptDetail";
+const Finder = lazy(() => import("@/pages/Finder"));
+const CategoryDetail = lazy(() => import("@/pages/CategoryDetail"));
+const ToolDetail = lazy(() => import("@/pages/ToolDetail"));
+const Submit = lazy(() => import("@/pages/Submit"));
+const Claim = lazy(() => import("@/pages/Claim"));
+const Go = lazy(() => import("@/pages/Go"));
+const Privacy = lazy(() => import("@/pages/Privacy"));
+const Terms = lazy(() => import("@/pages/Terms"));
+const PromptLibrary = lazy(() => import("@/pages/PromptLibrary"));
+const PromptDetail = lazy(() => import("@/pages/PromptDetail"));
 import { rankTools } from "@/lib/toolRanking";
 
 function Shell({ children }: { children: ReactNode }) {
@@ -62,5 +62,5 @@ function Home(){
     </div>
   </main>;
 }
-function App(){return <Shell><Routes><Route path="/" element={<Home/>}/><Route path="/finder" element={<Finder/>}/><Route path="/prompts" element={<PromptLibrary/>}/><Route path="/prompt/:slug" element={<PromptDetail/>}/><Route path="/category/:category" element={<CategoryDetail/>}/><Route path="/tool/:slug" element={<ToolDetail/>}/><Route path="/go/:slug" element={<Go/>}/><Route path="/submit" element={<Submit/>}/><Route path="/claim/:slug" element={<Claim/>}/><Route path="/privacy" element={<Privacy/>}/><Route path="/terms" element={<Terms/>}/><Route path="*" element={<Home/>}/></Routes></Shell>};
+function App(){return <Shell><Suspense fallback={<main id="main-content" className="mx-auto min-h-[50vh] max-w-7xl px-4 py-16 text-center text-sm text-slate" aria-live="polite">Loading page…</main>}><Routes><Route path="/" element={<Home/>}/><Route path="/finder" element={<Finder/>}/><Route path="/prompts" element={<PromptLibrary/>}/><Route path="/prompt/:slug" element={<PromptDetail/>}/><Route path="/category/:category" element={<CategoryDetail/>}/><Route path="/tool/:slug" element={<ToolDetail/>}/><Route path="/go/:slug" element={<Go/>}/><Route path="/submit" element={<Submit/>}/><Route path="/claim/:slug" element={<Claim/>}/><Route path="/privacy" element={<Privacy/>}/><Route path="/terms" element={<Terms/>}/><Route path="*" element={<Home/>}/></Routes></Suspense></Shell>};
 export default App;
