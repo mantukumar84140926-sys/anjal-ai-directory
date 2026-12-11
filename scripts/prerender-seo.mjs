@@ -1472,6 +1472,204 @@ Object.assign(curatedToolProfiles, {
   }
 });
 
+// Editorial SEO profiles: batch 3.
+Object.assign(curatedToolProfiles, {
+
+  "canva": {
+    seoTitle: "Canva AI Design, Presentations & Magic Studio | Anjal AI",
+    seoDescription: "Explore Canva AI and Magic Studio for presentations, social posts, documents, image generation and conversational design editing. Review workflows and plan limits.",
+    overview: "Canva is a visual communication and design platform for creating presentations, social media graphics, documents, videos and other branded content. Its official Canva AI guidance describes a conversational workflow that can create and refine designs inside the editor, generate or improve content, and use brand kits or templates for more consistent results. Canva also documents distinct tools for design generation, image and video creation, writing and layout assistance. The available features are not identical across every account: some AI capabilities have monthly usage limits, paid-plan requirements or administrator controls. Canva is most useful when a person wants to move from a brief or rough idea to an editable visual asset without building every layout manually.",
+    bestFor: [
+      "Creating presentations, social media posts, flyers, documents and marketing graphics from a brief",
+      "Refining an existing design through conversational instructions rather than rebuilding it",
+      "Applying brand colors, fonts and approved assets with Brand Kits and templates",
+      "Combining text, images, video and layout tools in one visual editor",
+      "Producing editable first drafts for teams, educators, creators and small businesses"
+    ],
+    workflow: [
+      "Choose the output type, audience, dimensions and purpose before writing the design prompt.",
+      "Describe the content hierarchy, visual mood, required text and any brand rules the design must follow.",
+      "Add approved reference files or select a Brand Kit when consistent colors, fonts and assets matter.",
+      "Review the generated layout in the editor; correct wording, spacing, image choices and factual details.",
+      "Check export quality, sharing permissions and the current plan's AI allowance before delivering the asset."
+    ],
+    considerations: [
+      "Canva AI features, monthly allowances and access differ by plan, education status, team settings and rollout.",
+      "Generated copy, images and layouts can contain errors; proofread text and inspect visual details before publishing.",
+      "A template or AI-generated design may need accessibility, contrast and mobile-layout checks.",
+      "Review current licensing and content terms before using stock or generated assets in commercial work."
+    ],
+    sourceLabel: "Canva official AI help centre",
+    sourceUrl: "https://www.canva.com/help/using-canva-ai/",
+    faq: [
+      { question: "What can Canva AI create?", answer: "Canva describes AI-assisted creation for designs such as presentations, social posts and documents, alongside image, video and writing features. The exact tools available depend on the account and current rollout." },
+      { question: "Can Canva AI edit an existing design?", answer: "Yes. Canva's help centre describes using conversational instructions in the editor to refine designs and content. Review the result and manually correct any details that matter." },
+      { question: "Are all Canva AI features free?", answer: "No. Some AI features are available on free accounts with limits, while others require eligible paid plans or administrator access. Check Canva's current plan guidance for exact availability." }
+    ]
+  },
+  "capcut-ai": {
+    seoTitle: "CapCut AI Video Editor, Generator & Creative Tools | Anjal AI",
+    seoDescription: "Explore CapCut AI for video generation, editing, captions, voiceovers, image tools and short-form content workflows. Check regional availability and export limits.",
+    overview: "CapCut is a video-editing platform with AI-assisted tools for creators who want to produce and refine short-form or longer video content. Its official AI tools hub describes workflows spanning text- or image-led video generation, image creation, voice generation, enhancement and editing utilities. CapCut's AI video editor information also describes features such as avatars and automated editing options, while its resource guides explain how a generated draft can be reviewed, adjusted and exported in the editor. These tools can shorten production time, but they do not remove the need to check pacing, captions, visual continuity, music rights and final export quality. Availability can vary by device, region, account and feature rollout.",
+    bestFor: [
+      "Editing vertical videos, social clips and creator content for platforms such as Shorts, Reels and TikTok",
+      "Turning a script or visual idea into an editable first video draft",
+      "Generating or refining captions, voiceovers, images and other supporting assets",
+      "Finding useful moments in longer footage and adapting them into shorter clips",
+      "Making quick revisions to pacing, transitions, framing and on-screen text"
+    ],
+    workflow: [
+      "Choose the intended platform, aspect ratio, duration and audience before starting the edit.",
+      "Prepare a script or source footage and select the AI tool that matches the task, such as generation, clipping or captions.",
+      "Generate a draft, then inspect every scene for continuity, unwanted artifacts and incorrect details.",
+      "Edit the timeline manually, verify subtitle timing and spelling, and confirm that music and media are licensed for the intended use.",
+      "Preview the final export on a phone-sized screen and check resolution, audio levels and platform requirements."
+    ],
+    considerations: [
+      "Some AI features may be limited by region, device, account tier or changing product availability.",
+      "AI-generated scenes, avatars, translations and captions can misrepresent people or words; review them carefully.",
+      "Automated edits may remove context or choose awkward cuts, so inspect the full timeline before publishing.",
+      "Check current commercial-use, music and media licensing terms before monetizing or distributing a video."
+    ],
+    sourceLabel: "CapCut official AI tools and editor guides",
+    sourceUrl: "https://www.capcut.com/tools/ai-tools",
+    faq: [
+      { question: "What AI tools does CapCut offer?", answer: "CapCut's official AI tools hub lists video and image generation, voice tools, enhancement and other editing utilities. The catalogue and access conditions can change." },
+      { question: "Can CapCut turn a script into a video?", answer: "CapCut documents AI video workflows that can start from a script or idea, generate a draft and allow further editing before export. Review the output rather than publishing it without inspection." },
+      { question: "Are all CapCut AI features available everywhere?", answer: "No. CapCut notes that some editor features are available only in certain regions. Check the tool in your account and region before planning a production workflow." }
+    ]
+  },
+  "grammarly": {
+    seoTitle: "Grammarly AI Writing Assistant & Proofreader | Anjal AI",
+    seoDescription: "Explore Grammarly for grammar, clarity, tone, paragraph rewrites, proofreading and AI-assisted drafting. Learn practical writing workflows and review limits.",
+    overview: "Grammarly is an AI writing assistant designed to help people improve clarity, correctness, tone and effectiveness across everyday communication. Its official feature pages describe spelling and grammar suggestions, concise rewrites, tone adjustments and AI agents such as proofreading and paraphrasing support. Grammarly also presents AI-assisted drafting for common formats including emails, reports, social captions and longer content. It is useful as an editing layer during writing, especially when a message needs to be adapted for a particular audience or professional context. Suggestions should still be treated as edits to review, not automatic proof that a statement is accurate, appropriate or legally safe.",
+    bestFor: [
+      "Checking spelling, grammar, punctuation and commonly confused words in drafts",
+      "Making emails, reports and documents clearer, shorter and easier to understand",
+      "Adjusting tone for professional, friendly, confident or other communication contexts",
+      "Generating a first draft or rewriting existing text while preserving the intended message",
+      "Proofreading work before sharing it with customers, colleagues, teachers or readers"
+    ],
+    workflow: [
+      "Write the core message first and identify the audience, purpose and desired tone.",
+      "Review correctness suggestions, then decide whether each change preserves the intended meaning.",
+      "Use paragraph rewrites or drafting assistance for sections that need a clearer structure or different tone.",
+      "Read the complete document from the recipient's perspective and verify names, facts, figures and references.",
+      "Check the current account settings and privacy terms before using Grammarly with confidential or regulated information."
+    ],
+    considerations: [
+      "An edit that sounds smoother can still change nuance or introduce unsupported claims; compare it with the original.",
+      "AI writing and agent features, usage limits and integrations may vary by plan and product release.",
+      "Grammar suggestions do not replace subject-matter review, source checking or professional proofreading for high-stakes documents.",
+      "Review data controls and organizational policies before submitting private, customer or workplace material."
+    ],
+    sourceLabel: "Grammarly official product features",
+    sourceUrl: "https://www.grammarly.com/features",
+    faq: [
+      { question: "What is Grammarly used for?", answer: "Grammarly helps review writing for correctness, clarity and tone, and its product pages describe rewriting, proofreading and AI-assisted drafting features." },
+      { question: "Can Grammarly rewrite a paragraph?", answer: "Yes. Grammarly describes paragraph-level rewrites and tone adjustments. Review each suggestion to make sure the revised text still reflects your meaning." },
+      { question: "Does Grammarly guarantee factual accuracy?", answer: "No. Writing assistance can improve wording but does not verify every fact or source. Check claims, names, numbers and citations independently." }
+    ]
+  },
+  "otter-ai": {
+    seoTitle: "Otter.ai Meeting Assistant, Transcription & Notes | Anjal AI",
+    seoDescription: "Explore Otter.ai for live transcription, searchable meeting notes, summaries, action items and meeting knowledge. Review recording consent and plan limits.",
+    overview: "Otter.ai is an AI meeting assistant that turns recorded conversations into searchable transcripts and structured meeting notes. Its official product information describes live transcription, speaker recognition, summaries, decisions and action items, along with ways to organize conversations and search across meeting knowledge. Otter can support teams that need to revisit discussions, capture follow-ups or prepare notes from interviews, classes and sales conversations. The transcript and summary are working records rather than an authoritative account: names, technical terms, speaker attribution and action ownership can be misheard or inferred incorrectly. Review the recording and the applicable consent, workplace and privacy rules before capturing a conversation.",
+    bestFor: [
+      "Capturing meeting discussions and creating searchable transcripts for later reference",
+      "Producing first-draft summaries, decisions and action-item lists after a conversation",
+      "Finding a quote or topic across a collection of recorded meetings",
+      "Organizing team conversations by project, channel or subject",
+      "Preparing follow-up notes for sales, education, interviews and collaborative work"
+    ],
+    workflow: [
+      "Confirm that recording is permitted and notify participants in line with applicable law and organizational policy.",
+      "Choose the supported capture method and check microphone, calendar and meeting permissions before the session.",
+      "After transcription, correct speaker names, specialist vocabulary, figures and important quotations.",
+      "Review the summary against the transcript and assign action items only after confirming the owner and deadline.",
+      "Set appropriate access, retention and sharing controls for recordings and searchable meeting notes."
+    ],
+    considerations: [
+      "Transcription and speaker recognition can make mistakes, especially with accents, overlapping speech and specialist terms.",
+      "Recording rules and consent requirements vary by jurisdiction and organization; obtain appropriate permission.",
+      "Plan limits, language support, integrations and capture methods can change, so check current product documentation.",
+      "Meeting transcripts may contain sensitive personal or business information; restrict access and follow retention policies."
+    ],
+    sourceLabel: "Otter official AI meeting assistant overview",
+    sourceUrl: "https://otter.ai/",
+    faq: [
+      { question: "What does Otter.ai do?", answer: "Otter describes live transcription, speaker recognition, searchable meeting records, summaries, decisions and action items for recorded conversations." },
+      { question: "Can Otter create action items from meetings?", answer: "Yes. Otter's product information describes extracting and organizing follow-up actions. Verify the task, owner and deadline against the actual discussion." },
+      { question: "Should I tell people before recording a meeting?", answer: "Yes. Confirm that recording is permitted and follow the consent, privacy and workplace rules that apply to the participants and location." }
+    ]
+  },
+  "semrush": {
+    seoTitle: "Semrush SEO Toolkit & AI Visibility Platform | Anjal AI",
+    seoDescription: "Explore Semrush for keyword research, competitor analysis, site audits, content optimization and AI visibility tracking. Review toolkit and subscription limits.",
+    overview: "Semrush is a digital marketing and search visibility platform that provides tools for SEO research, website audits, competitor analysis, content planning and performance monitoring. Its product suite has expanded to include AI visibility capabilities that help teams investigate brand mentions, citations, sentiment and presence across supported AI search experiences. Semrush can help organize research and identify opportunities, but metrics are estimates or tool-specific measurements rather than guarantees of Google rankings, traffic or conversions. The available features are grouped into different toolkits and subscription levels, so a user should confirm which reports and limits are included before building a workflow around them.",
+    bestFor: [
+      "Researching search keywords, topics and competitor visibility before planning content",
+      "Auditing websites for technical and on-page SEO issues",
+      "Monitoring keyword positions and comparing changes over time",
+      "Finding content opportunities and improving drafts against a search intent",
+      "Exploring brand mentions, citations and visibility in supported AI search experiences"
+    ],
+    workflow: [
+      "Set the target website, market, language and search competitors before collecting data.",
+      "Use keyword and topic research to identify search intent, then group related queries into useful content clusters.",
+      "Run a site audit and prioritize issues by impact, effort and whether the team can actually fix them.",
+      "Create or refresh content with original expertise, accurate sources and a clear answer to the reader's task.",
+      "Track results over time and compare Semrush metrics with Search Console, analytics and actual business outcomes."
+    ],
+    considerations: [
+      "Keyword volumes, difficulty scores, traffic estimates and AI visibility metrics are directional tool measurements, not guarantees.",
+      "Toolkits, databases, project limits, report quotas and AI features vary by subscription and can change.",
+      "Do not create thin pages or repeat keywords simply to satisfy a score; prioritize useful, original content.",
+      "Search engines control crawling, indexing and rankings; a Semrush recommendation cannot guarantee inclusion or position."
+    ],
+    sourceLabel: "Semrush official AI visibility documentation",
+    sourceUrl: "https://www.semrush.com/knowledge-base/en/articles/18184460-semrush-features-for-ai-visibility",
+    faq: [
+      { question: "What is Semrush used for?", answer: "Semrush provides SEO and digital marketing research tools such as keyword research, site audits, competitor analysis, content workflows and visibility monitoring." },
+      { question: "Can Semrush guarantee Google rankings?", answer: "No. Semrush provides research and monitoring data, but search engines determine crawling, indexing and rankings. Results depend on many factors outside the tool." },
+      { question: "Does Semrush track AI visibility?", answer: "Semrush documents AI visibility features for researching mentions, citations, sentiment and competitor gaps. Coverage and limits depend on the toolkit and plan." }
+    ]
+  },
+  "gamma-app": {
+    seoTitle: "Gamma AI Presentations, Documents & Websites | Anjal AI",
+    seoDescription: "Explore Gamma AI for presentations, documents, webpages, carousels and visual content. Learn how to generate, import, edit and export projects.",
+    overview: "Gamma is an AI-powered visual communication platform for turning ideas, notes and existing material into presentations, documents, webpages, carousels and other visual content. Its official help centre describes a workflow in which users explain what they want to make and Gamma helps plan, write and design an editable project. Users can also paste existing text or import supported files and links, then refine the result with editing tools. Gamma is useful for quickly creating a structured first draft for a pitch, lesson, report or social carousel. The finished content still needs editorial review: generated facts, layout choices, images and claims should be checked before sharing or presenting.",
+    bestFor: [
+      "Creating first-draft presentations for pitches, classes, meetings and project updates",
+      "Turning notes, outlines and existing documents into designed visual content",
+      "Building reports, guides, proposals, one-pagers and social carousels",
+      "Importing supported PowerPoint, Word, PDF or web content for redesign and editing",
+      "Sharing or exporting a finished project in formats supported by the current plan"
+    ],
+    workflow: [
+      "Choose whether the output is a presentation, document, webpage or carousel and define its audience.",
+      "Provide a concise brief with the goal, key points, desired length, tone and any required evidence.",
+      "Use Generate for a new draft, Paste to format existing text, or Import for supported source material.",
+      "Review the outline and every card for accuracy, narrative flow, citations, readability and visual consistency.",
+      "Check sharing permissions and export options, then preview the result in the format your audience will use."
+    ],
+    considerations: [
+      "AI-generated structure and writing can omit context or invent details; verify factual claims before sharing.",
+      "Import formats, editing features, export options and AI credits depend on current product behavior and plan.",
+      "A Gamma webpage is not automatically a full e-commerce or blogging platform; confirm requirements before choosing it for a website.",
+      "Public sharing and embedding settings can expose content; review access controls before publishing sensitive material."
+    ],
+    sourceLabel: "Gamma official Help Center",
+    sourceUrl: "https://help.gamma.app/en/articles/18343586-what-is-gamma-and-how-do-i-get-started",
+    faq: [
+      { question: "What can Gamma AI create?", answer: "Gamma's Help Center describes presentations, documents, carousels, images and webpages as supported visual communication formats." },
+      { question: "Can Gamma turn existing files into a presentation?", answer: "Gamma documents import workflows for supported files and links, including PowerPoint, Word and PDF. Check the current import requirements and review the converted content." },
+      { question: "Can I export a Gamma project?", answer: "Gamma documents export options including PDF, PNG, PowerPoint and Google Slides, with availability and details depending on the current product and plan." }
+    ]
+  }
+
+});
+
 const profileDescriptions = {
   "chatpdf": "Explore ChatPDF for cited PDF answers, document summaries, multi-file chats and multilingual reading.",
   "askyourpdf": "Explore AskYourPDF for cited document chat, OCR, multi-PDF research, data extraction and PDF workflows.",
