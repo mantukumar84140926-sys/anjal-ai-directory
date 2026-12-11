@@ -1242,3 +1242,40 @@ Object.assign(toolProfiles, {
     ]
   }
 });
+
+Object.assign(toolProfiles, {
+  "playground-ai": {
+    seoTitle: "Playground AI Image Generator & Editor | Anjal AI",
+    seoDescription: "Explore Playground AI for prompt-based image creation, design editing, image variations, product mockups and creative workflows. Check current model and plan limits.",
+    overview: "Playground is an AI-powered visual creation and editing workspace for people making graphics, social posts, product concepts and other creative assets. Its official product updates describe generating images from prompts, uploading an image as a reference, editing designs with natural-language instructions, creating variations and refining artwork in an editor. Recent product information also describes model choices, background removal, upscaling and tools for working with separate design elements. These capabilities and usage allowances can change as Playground updates its models and plans. The service is therefore best evaluated with a small real project: create an initial concept, make a controlled edit, compare variations and export the result to check whether the output quality and licensing terms fit the intended use. Anjal AI is an independent directory and does not provide or guarantee Playground's features, credits or commercial-use rights.",
+    bestFor: [
+      "Generating visual concepts from a written prompt for posters, social graphics and other design work",
+      "Editing an existing image by describing the changes to make or supplying a reference image",
+      "Exploring several visual directions and comparing generated variations side by side",
+      "Creating product or merchandise mockup concepts before preparing final production artwork",
+      "Refining designs with supported editing tools such as background removal or upscaling"
+    ],
+    workflow: [
+      "Start with a clear brief that names the subject, intended audience, visual style, aspect ratio and any text that must appear.",
+      "Generate an initial concept and inspect composition, typography, subject details and visual consistency.",
+      "Upload a reference image only when you have permission to use it, then describe exactly which elements should change and which must remain intact.",
+      "Create a small set of variations and compare them against the original brief rather than choosing only by novelty.",
+      "Before publishing or selling an asset, inspect the exported file and confirm the current plan's license, usage limits and restrictions on the provider's official pages."
+    ],
+    considerations: [
+      "Available image models, editing controls, generation credits and download limits can change; check the live pricing and help pages.",
+      "Generated text, logos, product details and fine visual elements may contain errors and should be inspected before publication.",
+      "A mockup is a concept preview, not a production-ready print file or proof of physical product quality.",
+      "Commercial-use permission depends on the provider's current terms and the applicable plan; do not infer it from the ability to download an image.",
+      "Use only reference images and brand assets that you own or are authorized to use, and avoid uploading confidential material."
+    ],
+    sourceLabel: "Playground official product updates",
+    sourceUrl: "https://playgroundai.com/design/whats-new",
+    faq: [
+      { question: "What can Playground AI create?", answer: "Playground supports AI-assisted visual creation and editing for designs such as graphics, social posts and product concepts. Its current model and editor options are listed on the provider's website." },
+      { question: "Can I edit an image I already have?", answer: "Playground's product updates describe uploading reference images and making edits with prompts. Review the result carefully to ensure important details remain correct." },
+      { question: "Can I use Playground images commercially?", answer: "Commercial-use terms and eligibility depend on the current plan and provider terms. Read the live licensing information before selling or publishing generated assets." },
+      { question: "Is Playground free?", answer: "Playground has offered a free tier as well as paid plans, but image allowances, model access and credits change. Check the current pricing page for exact limits." }
+    ]
+  },
+});
