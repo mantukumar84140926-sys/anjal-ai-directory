@@ -724,6 +724,74 @@ const curatedToolProfiles = {
 };
 
 Object.assign(curatedToolProfiles, {
+  "pi": {
+    seoTitle: "Pi AI Personal Companion: Conversation & Voice | Anjal AI",
+    seoDescription: "Explore Pi, Inflection's personal AI for thoughtful conversations, voice chats, reminders, writing help and everyday planning. Review practical uses and limitations.",
+    overview: "Pi is a personal AI companion from Inflection AI, designed around natural conversation rather than a narrowly defined work tool. Its official product pages describe using Pi to think through decisions, talk about difficult situations, explore ideas, learn something new and get help organizing everyday life. The service also presents voice interaction and practical activities such as drafting or improving a message. Pi can be useful when a person wants to explain a situation in their own words and refine their thinking through follow-up questions. It should be treated as a conversational aid, not as an authority: generated responses can be mistaken, incomplete or overly confident, and consequential advice should be checked independently. Available activities and voice controls can differ between the web experience and mobile apps, so visitors should confirm the current interface and account options directly with the provider.",
+    bestFor: [
+      "Thinking through everyday choices by describing the situation and comparing possible next steps",
+      "Practicing a difficult conversation or finding a clear, considerate way to express an idea",
+      "Brainstorming, learning about unfamiliar topics and exploring curiosity through dialogue",
+      "Using supported mobile voice conversations when speaking is more convenient than typing",
+      "Drafting or revising a message with follow-up changes to tone, length and clarity"
+    ],
+    workflow: [
+      "Describe the situation and the outcome you want, using only context that is appropriate to share with an online service.",
+      "Ask Pi to help clarify the decision, identify assumptions or suggest several possible approaches.",
+      "Use follow-up questions to test the options and consider what might go wrong with each one.",
+      "For a message, provide the recipient and intended tone, then review and edit the draft so it accurately reflects your meaning.",
+      "Check important factual claims independently and consult an appropriate professional for medical, legal, financial or other high-stakes matters."
+    ],
+    considerations: [
+      "Pi is a conversational companion and is not a substitute for qualified professional support or emergency services.",
+      "A warm or confident response can still be inaccurate; verify important information using reliable sources.",
+      "Voice conversations and activity features may vary by platform, region and app version.",
+      "Do not assume that every activity, reminder or memory feature is available to every account.",
+      "Review the provider's current privacy policy and controls before sharing sensitive personal or business information."
+    ],
+    sourceLabel: "Pi official product and help information",
+    sourceUrl: "https://hey.pi.ai/",
+    faq: [
+      { question: "What is Pi AI used for?", answer: "Pi is positioned as a personal AI companion for conversation, thinking through decisions, exploring ideas and everyday planning. Its activities also include help with drafting or improving messages." },
+      { question: "Can Pi talk by voice?", answer: "Pi's help center describes voice conversations in its mobile apps and spoken playback options on the web. Exact controls can differ by platform, so check the current app instructions." },
+      { question: "Can Pi help write messages?", answer: "Pi's Draft with Pi activity can help reply to a message, improve an existing draft or work out what to say. Review the wording before sending it." },
+      { question: "Should I rely on Pi for important advice?", answer: "No AI assistant should be treated as the final authority for high-stakes decisions. Verify factual claims and seek qualified professional help when appropriate." }
+    ]
+  },
+  "playground-ai": {
+    seoTitle: "Playground AI Image Generator & Editor | Anjal AI",
+    seoDescription: "Explore Playground AI for prompt-based image creation, design editing, image variations, product mockups and creative workflows. Check current model and plan limits.",
+    overview: "Playground is an AI-powered visual creation and editing workspace for people making graphics, social posts, product concepts and other creative assets. Its official product updates describe generating images from prompts, uploading an image as a reference, editing designs with natural-language instructions, creating variations and refining artwork in an editor. Recent product information also describes model choices, background removal, upscaling and tools for working with separate design elements. These capabilities and usage allowances can change as Playground updates its models and plans. The service is therefore best evaluated with a small real project: create an initial concept, make a controlled edit, compare variations and export the result to check whether the output quality and licensing terms fit the intended use. Anjal AI is an independent directory and does not provide or guarantee Playground's features, credits or commercial-use rights.",
+    bestFor: [
+      "Generating visual concepts from a written prompt for posters, social graphics and other design work",
+      "Editing an existing image by describing the changes to make or supplying a reference image",
+      "Exploring several visual directions and comparing generated variations side by side",
+      "Creating product or merchandise mockup concepts before preparing final production artwork",
+      "Refining designs with supported editing tools such as background removal or upscaling"
+    ],
+    workflow: [
+      "Start with a clear brief that names the subject, intended audience, visual style, aspect ratio and any text that must appear.",
+      "Generate an initial concept and inspect composition, typography, subject details and visual consistency.",
+      "Upload a reference image only when you have permission to use it, then describe exactly which elements should change and which must remain intact.",
+      "Create a small set of variations and compare them against the original brief rather than choosing only by novelty.",
+      "Before publishing or selling an asset, inspect the exported file and confirm the current plan's license, usage limits and restrictions on the provider's official pages."
+    ],
+    considerations: [
+      "Available image models, editing controls, generation credits and download limits can change; check the live pricing and help pages.",
+      "Generated text, logos, product details and fine visual elements may contain errors and should be inspected before publication.",
+      "A mockup is a concept preview, not a production-ready print file or proof of physical product quality.",
+      "Commercial-use permission depends on the provider's current terms and the applicable plan; do not infer it from the ability to download an image.",
+      "Use only reference images and brand assets that you own or are authorized to use, and avoid uploading confidential material."
+    ],
+    sourceLabel: "Playground official product updates",
+    sourceUrl: "https://playgroundai.com/design/whats-new",
+    faq: [
+      { question: "What can Playground AI create?", answer: "Playground supports AI-assisted visual creation and editing for designs such as graphics, social posts and product concepts. Its current model and editor options are listed on the provider's website." },
+      { question: "Can I edit an image I already have?", answer: "Playground's product updates describe uploading reference images and making edits with prompts. Review the result carefully to ensure important details remain correct." },
+      { question: "Can I use Playground images commercially?", answer: "Commercial-use terms and eligibility depend on the current plan and provider terms. Read the live licensing information before selling or publishing generated assets." },
+      { question: "Is Playground free?", answer: "Playground has offered a free tier as well as paid plans, but image allowances, model access and credits change. Check the current pricing page for exact limits." }
+    ]
+  },
   "chatpdf": {
     seoTitle: "ChatPDF — AI PDF Chat, Summary & Citations | Anjal AI",
     overview: "ChatPDF is a document assistant for asking questions about PDFs and other supported files. It can summarize papers and reports, explain sections, translate document content and return answers with references that link back to the relevant pages. Users can organize files into folders and chat across multiple documents in one conversation, which is useful for comparing research papers, contracts or study materials. A side-by-side reader keeps the document visible while the conversation runs. ChatPDF is designed to help people navigate source material faster, not to replace reading or professional review of important documents.",
