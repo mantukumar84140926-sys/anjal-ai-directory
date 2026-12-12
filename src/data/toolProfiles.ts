@@ -1477,7 +1477,7 @@ Object.assign(toolProfiles, {
     ]
   }
 
-
+,
   "jasper": {
     seoTitle: "Jasper AI Marketing Platform, Agents & Brand Governance | Anjal AI",
     seoDescription: "Explore Jasper's AI marketing platform for brand-governed content, marketing agents, content pipelines and AI search visibility workflows.",
