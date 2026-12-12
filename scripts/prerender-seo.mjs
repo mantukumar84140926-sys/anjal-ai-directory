@@ -1899,6 +1899,166 @@ Object.assign(curatedToolProfiles, {
       { question: "Does Krea support real-time image generation?", answer: "Yes. Krea describes real-time visual generation and iteration as part of its creative toolset. The exact controls and available models can change." },
       { question: "Can Krea upscale videos?", answer: "Krea lists video upscaling among its enhancement tools. Check the current output resolution, frame-rate options and plan limits in the product." }
     ]
+  },
+  "jasper": {
+    seoTitle: "Jasper AI Marketing Platform, Agents & Brand Governance | Anjal AI",
+    seoDescription: "Explore Jasper's AI marketing platform for brand-governed content, marketing agents, content pipelines and AI search visibility workflows.",
+    overview: "Jasper is an AI platform focused on helping marketing teams plan, create, adapt and optimize brand-led campaigns. Its current platform combines specialized marketing agents, structured content pipelines, a collaborative Canvas workspace and Jasper IQ, a context layer for brand voice, product knowledge and marketing guidance. Jasper also describes AI search visibility capabilities that connect brand monitoring with governed content execution. This makes it more relevant to marketing teams and organizations coordinating repeatable campaigns than to someone looking only for a general-purpose chatbot. Teams should map the platform to their existing approval, publishing and measurement processes before adopting it at scale.",
+    bestFor: [
+      "Coordinating repeatable marketing content workflows across teams and channels",
+      "Creating and adapting campaign content while applying brand voice and product context",
+      "Using specialized AI agents for research, content creation and optimization tasks",
+      "Organizing multi-stage marketing work through structured content pipelines",
+      "Connecting AI search visibility insights with governed marketing execution"
+    ],
+    workflow: [
+      "Define the campaign goal, audience, channels, required deliverables and approval owners.",
+      "Set up brand, product and knowledge context so generated work follows approved messaging.",
+      "Choose a suitable agent or content pipeline and provide source material and clear constraints.",
+      "Review drafts for accuracy, claims, brand compliance, accessibility and channel requirements before activation.",
+      "Measure campaign and search visibility outcomes, then update the workflow based on evidence."
+    ],
+    considerations: [
+      "Jasper is positioned as a marketing platform, not simply a generic AI text generator; assess the complete workflow before choosing it.",
+      "Agent actions and integrations need clear permissions, human review and publishing controls.",
+      "Generated marketing claims, product details and regulated-industry statements require fact-checking and approval.",
+      "Features, seats, usage and enterprise controls depend on the current plan and contract; confirm details with Jasper."
+    ],
+    sourceLabel: "Jasper official platform overview",
+    sourceUrl: "https://www.jasper.ai/platform",
+    faq: [
+      { question: "What is Jasper AI used for?", answer: "Jasper describes an AI platform for marketing teams, combining agents, content pipelines, brand context and workflows for campaign execution and optimization." },
+      { question: "What is Jasper IQ?", answer: "Jasper describes Jasper IQ as a context layer that applies marketing guidance, brand voice, product context and a company knowledge base to content workflows." },
+      { question: "Is Jasper only an AI writing tool?", answer: "Jasper's current positioning is broader than standalone writing: its platform includes marketing agents, content pipelines, governance and AI search visibility workflows." }
+    ]
+  },
+  "writesonic": {
+    seoTitle: "Writesonic AI Search Visibility, GEO & SEO Platform | Anjal AI",
+    seoDescription: "Explore Writesonic for AI search visibility, GEO and AEO tracking, citation analysis, content actions and technical SEO workflows.",
+    overview: "Writesonic is an AI search visibility platform focused on helping brands understand and improve how they appear across AI answer engines and search experiences. Its current product information describes tracking brand mentions, citations and sentiment, comparing visibility with competitors, and prioritizing gaps through an Action Center. Teams can use agents and content workflows to prepare citation-oriented content, identify third-party citation opportunities and address technical issues, with brand governance and human approval described as part of execution. Writesonic began as an AI writing product, but its current positioning has shifted toward generative engine optimization and answer engine optimization. Buyers should assess the tracking coverage, prompt limits, execution controls and measurement integrations available on their plan.",
+    bestFor: [
+      "Monitoring brand mentions, citations and sentiment across supported AI answer engines",
+      "Comparing AI search visibility with competitors and finding citation gaps",
+      "Prioritizing on-page, off-page and technical opportunities for AI search discovery",
+      "Preparing or refreshing content intended to answer specific search and AI prompts",
+      "Reporting how AI visibility work relates to traffic, conversions and business outcomes"
+    ],
+    workflow: [
+      "Define the brand, products, target markets, competitors and prompts that represent real customer questions.",
+      "Review visibility, citation and sentiment data across the AI platforms included in the selected plan.",
+      "Use the Action Center to prioritize content, external citation and technical opportunities by business impact.",
+      "Prepare proposed changes with brand context and fact checks, then obtain human approval before publishing or outreach.",
+      "Measure changes over time and compare platform reporting with analytics and actual conversions."
+    ],
+    considerations: [
+      "AI platform coverage, tracked prompts, refresh frequency and agent availability vary by plan.",
+      "AI visibility and citation metrics are directional measurements, not guarantees of mentions, rankings or sales.",
+      "Automated content and technical recommendations require editorial, factual and SEO review before implementation.",
+      "Writesonic's product has evolved from AI writing toward AI search visibility; older reviews and pricing references may be outdated."
+    ],
+    sourceLabel: "Writesonic official product and company information",
+    sourceUrl: "https://writesonic.com/ai-instructions",
+    faq: [
+      { question: "What is Writesonic used for now?", answer: "Writesonic currently positions itself as an AI search visibility platform for GEO and AEO, tracking how brands appear in AI platforms and helping teams act on visibility gaps." },
+      { question: "Does Writesonic still create content?", answer: "Yes. Content creation and refreshing remain part of its workflows, but the company's current core positioning is AI search visibility rather than a standalone AI writing tool." },
+      { question: "Can Writesonic guarantee a brand will appear in ChatGPT?", answer: "No. Tracking and optimization can help teams understand and improve visibility, but AI answer engines control their own responses and citations." }
+    ]
+  },
+  "quillbot": {
+    seoTitle: "QuillBot AI Paraphraser, Grammar Checker & Summarizer | Anjal AI",
+    seoDescription: "Explore QuillBot for paraphrasing, grammar checks, summarization, translation and writing support, with guidance on originality and review.",
+    overview: "QuillBot is a writing-support platform with tools for paraphrasing, grammar checking, summarizing, translation and other document or content workflows. Its official product pages describe rewriting text while preserving its intended meaning, checking grammar and spelling, condensing longer material and translating between supported languages. A paraphraser can help a writer explore alternative phrasing or improve clarity, but it should not be used to disguise copied work or bypass academic-integrity rules. The best results come from comparing the rewritten version with the original, checking whether meaning and attribution remain intact, and editing the final text in the writer's own voice. Language support differs between tools, so users should confirm the specific feature's supported languages.",
+    bestFor: [
+      "Exploring clearer or more concise ways to express an existing paragraph",
+      "Checking spelling, grammar and common writing issues before sharing a draft",
+      "Summarizing longer passages or source material for an initial review",
+      "Translating text between languages supported by the relevant QuillBot tool",
+      "Improving readability while retaining the writer's intended meaning and attribution"
+    ],
+    workflow: [
+      "Choose the specific tool—paraphraser, grammar checker, summarizer or translator—that matches the task.",
+      "Paste or upload only material you are permitted to process and select an appropriate mode or language.",
+      "Compare the output with the original sentence by sentence, checking facts, nuance, names and technical terms.",
+      "Retain citations and attribution for ideas or information taken from external sources.",
+      "Proofread the complete document and follow applicable academic, workplace and publication policies."
+    ],
+    considerations: [
+      "Paraphrasing does not make another person's ideas your own; cite sources and follow academic-integrity requirements.",
+      "A rewritten sentence can subtly change meaning, emphasis or technical accuracy and needs human review.",
+      "Language coverage differs by tool; the Paraphraser, Grammar Checker, Summarizer and Translator do not share identical language support.",
+      "Free and paid feature limits can change; check the current plan details before relying on a specific allowance."
+    ],
+    sourceLabel: "QuillBot official product suite",
+    sourceUrl: "https://quillbot.com/",
+    faq: [
+      { question: "What is QuillBot used for?", answer: "QuillBot offers writing tools such as paraphrasing, grammar checking, summarization and translation to help users revise and understand text." },
+      { question: "Does QuillBot support Hindi?", answer: "QuillBot's help centre lists Hindi among the languages supported by its Paraphraser and Translator. Language support differs by tool, so check the relevant feature's current list." },
+      { question: "Does paraphrasing remove the need to cite a source?", answer: "No. Rewording source material does not remove the need to credit the original ideas or follow academic and publication rules." }
+    ]
+  },
+  "wordtune": {
+    seoTitle: "Wordtune AI Writer, Paraphraser & Summarizer | Anjal AI",
+    seoDescription: "Explore Wordtune for paragraph rewrites, tone adjustments, grammar suggestions, contextual writing help and summaries of articles or documents.",
+    overview: "Wordtune is an AI reading and writing assistant designed to help users express ideas more clearly and adapt text to a chosen tone. Its official product and help pages describe sentence and paragraph rewrites, contextual suggestions, smart synonyms, grammar and proofreading support, and summaries of text or supported web content. The editor can help a writer refine an email, clarify a paragraph or review source material without starting from a blank page. Wordtune's feature access and daily usage allowances differ between plans, and its writing capabilities are primarily focused on English even though some translation workflows accept other languages. Every suggested rewrite should be checked to ensure it preserves the original meaning and voice.",
+    bestFor: [
+      "Rewriting sentences and paragraphs for clarity, flow and concision",
+      "Changing a draft between formal, casual and other supported tones",
+      "Finding context-aware alternatives for words and phrases",
+      "Summarizing articles, webpages or supported documents for initial review",
+      "Improving emails, reports, study notes and everyday professional writing"
+    ],
+    workflow: [
+      "Write or paste the draft and identify the audience, purpose and tone you want to convey.",
+      "Select a sentence or paragraph and compare the available rewrite suggestions.",
+      "Use contextual suggestions or summaries when you need to expand, clarify or condense an idea.",
+      "Check that the revised wording preserves facts, nuance, citations and your intended voice.",
+      "Review your plan's usage limits and the supported languages for the exact feature you need."
+    ],
+    considerations: [
+      "A fluent rewrite can still change meaning or remove important qualifications; compare it with the original.",
+      "Free-plan daily limits and paid feature access can change, so check the current plan page.",
+      "Wordtune's writing generation is primarily English-focused; do not assume every editor feature supports every language.",
+      "Summaries are reading aids, not substitutes for checking the original source or citing it correctly."
+    ],
+    sourceLabel: "Wordtune official editor and writing features",
+    sourceUrl: "https://support.wordtune.com/en/articles/9024394-wordtune-editor-writing-features",
+    faq: [
+      { question: "What can Wordtune do?", answer: "Wordtune describes rewriting, paragraph improvement, tone changes, smart synonyms, contextual suggestions, proofreading and summarization features." },
+      { question: "Can Wordtune make writing more formal or casual?", answer: "Yes. Wordtune's editor supports tone-related rewrite options, including formal and casual styles. Review each suggestion to make sure it fits the audience." },
+      { question: "Does Wordtune have free usage limits?", answer: "Yes. Wordtune's help centre describes daily limits for some free writing features, while paid plans provide higher or unlimited allowances depending on the plan." }
+    ]
+  },
+  "invideo-ai": {
+    seoTitle: "InVideo AI Video Generator, Editor & Text-to-Video | Anjal AI",
+    seoDescription: "Explore InVideo AI for prompt-to-video creation, scripts, generated visuals, voiceovers, subtitles, music and text-based video editing.",
+    overview: "InVideo AI is a video-creation platform that helps turn a written idea or brief into an editable video draft. Its official product pages describe workflows that can generate a script, assemble visuals, add voiceovers, subtitles and music, and let users request revisions through text instructions. The platform also presents text-to-video, image-to-video and video-to-video workflows, with options to refine scenes and export a finished project. This can help creators, marketers and small teams produce explainers, social clips and promotional drafts more quickly. Generated footage, narration, captions and factual details still need review, and available models, durations, resolutions and credits depend on the current plan and product rollout.",
+    bestFor: [
+      "Turning a video idea or script into a first-draft explainer or social video",
+      "Creating videos with a combination of generated visuals, stock media and voiceovers",
+      "Producing short-form content for platforms such as YouTube, Instagram and TikTok",
+      "Making text-directed revisions to scenes, narration, pacing or other video elements",
+      "Building promotional videos, product explainers and faceless content drafts"
+    ],
+    workflow: [
+      "Define the audience, platform, aspect ratio, target duration, message and intended call to action.",
+      "Write a detailed prompt or provide a script, then select the available generation workflow and settings.",
+      "Generate the draft and inspect the script, visuals, narration, subtitles, music and scene sequence.",
+      "Use the editor or text-based revision controls to correct scenes, wording, timing and voiceover choices.",
+      "Check media rights, factual claims, brand assets, audio levels and export settings before publishing."
+    ],
+    considerations: [
+      "AI-generated scripts, visuals and narration can contain factual errors, visual artifacts or awkward pacing.",
+      "Available models, generation credits, output duration, resolution and export options vary by plan and can change.",
+      "Stock media, music, generated likenesses and uploaded references have licensing and consent requirements; review terms before commercial use.",
+      "Always review the complete video and captions before publishing, especially for product claims, names and translated speech."
+    ],
+    sourceLabel: "InVideo official AI video generator",
+    sourceUrl: "https://invideo.io/make/AI-Video-Generator/",
+    faq: [
+      { question: "What does InVideo AI do?", answer: "InVideo describes a workflow that turns a prompt into a video draft with a script, visuals, voiceover, subtitles and music, followed by editing and export." },
+      { question: "Can InVideo AI create videos from text?", answer: "Yes. Its official video generator supports text-led video creation, and the resulting draft can be reviewed and refined before export." },
+      { question: "Can I edit an InVideo AI video with text prompts?", answer: "InVideo describes text-based editing commands for changes such as revising scenes or voiceover details. Review the final timeline to confirm each change worked as intended." }
+    ]
   }
 });
 
