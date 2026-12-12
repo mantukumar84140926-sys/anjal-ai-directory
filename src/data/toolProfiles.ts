@@ -1284,7 +1284,7 @@ Object.assign(toolProfiles, {
 // Editorial SEO profiles: batch 3.
 Object.assign(toolProfiles, {
 
-  "canva": {
+  "canva-ai": {
     seoTitle: "Canva AI Design, Presentations & Magic Studio | Anjal AI",
     seoDescription: "Explore Canva AI and Magic Studio for presentations, social posts, documents, image generation and conversational design editing. Review workflows and plan limits.",
     overview: "Canva is a visual communication and design platform for creating presentations, social media graphics, documents, videos and other branded content. Its official Canva AI guidance describes a conversational workflow that can create and refine designs inside the editor, generate or improve content, and use brand kits or templates for more consistent results. Canva also documents distinct tools for design generation, image and video creation, writing and layout assistance. The available features are not identical across every account: some AI capabilities have monthly usage limits, paid-plan requirements or administrator controls. Canva is most useful when a person wants to move from a brief or rough idea to an editable visual asset without building every layout manually.",
