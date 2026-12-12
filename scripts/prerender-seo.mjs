@@ -1899,7 +1899,7 @@ Object.assign(curatedToolProfiles, {
       { question: "Does Krea support real-time image generation?", answer: "Yes. Krea describes real-time visual generation and iteration as part of its creative toolset. The exact controls and available models can change." },
       { question: "Can Krea upscale videos?", answer: "Krea lists video upscaling among its enhancement tools. Check the current output resolution, frame-rate options and plan limits in the product." }
     ]
-  }
+  },
   "jasper": {
     seoTitle: "Jasper AI Marketing Platform, Agents & Brand Governance | Anjal AI",
     seoDescription: "Explore Jasper's AI marketing platform for brand-governed content, marketing agents, content pipelines and AI search visibility workflows.",
