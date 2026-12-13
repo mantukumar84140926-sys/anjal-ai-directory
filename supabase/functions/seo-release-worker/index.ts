@@ -13,8 +13,9 @@ function decodeHtml(value:string) {
   return value.replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").trim();
 }
 function readAttr(tag:string,name:string) {
-  const re = new RegExp("\\b"+name+"=[\\\"']([^\\\"']*)[\\\"']","i");
-  return decodeHtml(tag.match(re)?.[1] || "");
+  const attrs = tag.matchAll(/([a-zA-Z:-]+)="([^"]*)"/g);
+  for (const match of attrs) if (match[1].toLowerCase()===name.toLowerCase()) return decodeHtml(match[2]);
+  return "";
 }
 function words(value:string) {
   return [...new Set(value.toLowerCase().replace(/[^a-z0-9\s-]/g," ").split(/\s+/).filter(x=>x.length>2&&!stopWords.has(x)))];
@@ -85,7 +86,7 @@ Deno.serve(async(req:Request)=>{
   const {data:proposals,error:proposalErr} = await db.from("seo_content_change_proposals")
     .select("id,target_url,change_type,current_value,proposed_value,evidence,status")
     .eq("status","pending").in("change_type",["title","meta_description"])
-    .order("created_at",{ascending:true}).limit(100);
+    .order("created_at",{ascending:true}).limit(15);
   if(proposalErr) return json({ok:false,stage:"proposal_read",error:proposalErr.message},500);
   if(!proposals?.length) return json({ok:true,stage:"no_pending_proposals",eligible:0,skipped:0});
 
