@@ -10,9 +10,9 @@ async function page(url:string){try{const u=new URL(url);if(u.origin!==ORIGIN)re
 function clip(s:string,n:number){return s.length<=n?s:s.slice(0,n-1).trimEnd();}
 function isRelevantQuery(query:string,url:string,current:{title:string;h1:string}){
  const q=query.trim();
- if(q.length<4||q.length>60||/[^a-z0-9\\s-]/i.test(q)||/\\b(site|after|before|inurl|intitle):/i.test(q))return false;
+ if(q.length<4||q.length>60||/[^a-z0-9\s-]/i.test(q)||/\b(site|after|before|inurl|intitle):/i.test(q))return false;
  const terms=words(q);if(!terms.length||terms.length>8)return false;
- let route="";try{route=new URL(url).pathname.replace(/\\//g," ");}catch{return false;}
+ let route="";try{route=new URL(url).pathname.replace(/\//g," ");}catch{return false;}
  if(route.trim()===""&&terms.length<2)return false;
  const routeTerms=words(route),pageTerms=words(current.title+" "+current.h1);
  return terms.some(w=>routeTerms.includes(w)||pageTerms.includes(w));
