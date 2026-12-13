@@ -109,7 +109,7 @@ Deno.serve(async (req: Request) => {
           if (!response.ok || !/<html\b/i.test(response.text)) return null;
           return parsePage(url,response.text,domain);
         }));
-        const rows=pages.filter(Boolean);
+        const rows=pages.filter((row): row is NonNullable<typeof row> => row !== null);
         if (rows.length) {
           const {error}=await supabase.from("seo_competitor_pages").upsert(rows,{onConflict:"page_url"});
           if (error) throw new Error("Page snapshot save failed: "+error.message);
