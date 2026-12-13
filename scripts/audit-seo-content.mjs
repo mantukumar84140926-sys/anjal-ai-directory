@@ -39,7 +39,7 @@ let missingCanonical = 0;
 let indexablePages = 0;
 const sitemapToolSet = new Set(toolSlugs);
 const toolDetailSource = fs.readFileSync(path.join(root, "src", "pages", "ToolDetail.tsx"), "utf8");
-const autopilotIndexabilityGuard = /noindex=\\{!profile\\s*&&\\s*tool\\.verificationStatus\\s*!==\\s*"Automated checks passed"\\}/.test(toolDetailSource);
+const autopilotIndexabilityGuard = /noindex=\{!profile\s*&&\s*tool\.verificationStatus\s*!==\s*"Automated checks passed"\}/.test(toolDetailSource);
 if (!autopilotIndexabilityGuard) issues.push({ slug: "autopilot-tools", issue: "verified autopilot pages must not become noindex after client hydration", words: 0 });
 
 if (duplicateUrls) issues.push({ slug: "sitemap", issue: duplicateUrls + " duplicate URL(s)", words: 0 });
