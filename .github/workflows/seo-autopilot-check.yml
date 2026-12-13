@@ -5,6 +5,7 @@ on:
       - "supabase/functions/seo-competitor-gap-research/**"
       - "supabase/functions/seo-content-optimizer/**"
       - "supabase/functions/gsc-sitemap-submit/**"
+      - "supabase/functions/seo-release-worker/**"
       - "supabase/migrations/**"
       - ".github/workflows/seo-autopilot-check.yml"
   push:
@@ -13,6 +14,7 @@ on:
       - "supabase/functions/seo-competitor-gap-research/**"
       - "supabase/functions/seo-content-optimizer/**"
       - "supabase/functions/gsc-sitemap-submit/**"
+      - "supabase/functions/seo-release-worker/**"
       - "supabase/migrations/**"
 permissions:
   contents: read
@@ -29,3 +31,4 @@ jobs:
           deno check --config supabase/functions/seo-competitor-gap-research/deno.json supabase/functions/seo-competitor-gap-research/index.ts
           deno check --config supabase/functions/seo-content-optimizer/deno.json supabase/functions/seo-content-optimizer/index.ts
           deno check --config supabase/functions/gsc-sitemap-submit/deno.json supabase/functions/gsc-sitemap-submit/index.ts
+          deno check --config supabase/functions/seo-release-worker/deno.json supabase/functions/seo-release-worker/index.ts
