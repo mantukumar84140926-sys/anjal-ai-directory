@@ -1,0 +1,31 @@
+name: SEO Autopilot Function Checks
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/seo-competitor-gap-research/**"
+      - "supabase/functions/seo-content-optimizer/**"
+      - "supabase/functions/gsc-sitemap-submit/**"
+      - "supabase/migrations/**"
+      - ".github/workflows/seo-autopilot-check.yml"
+  push:
+    branches: [main, seo-autopilot-engine]
+    paths:
+      - "supabase/functions/seo-competitor-gap-research/**"
+      - "supabase/functions/seo-content-optimizer/**"
+      - "supabase/functions/gsc-sitemap-submit/**"
+      - "supabase/migrations/**"
+permissions:
+  contents: read
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check SEO workers
+        run: |
+          deno check --config supabase/functions/seo-competitor-gap-research/deno.json supabase/functions/seo-competitor-gap-research/index.ts
+          deno check --config supabase/functions/seo-content-optimizer/deno.json supabase/functions/seo-content-optimizer/index.ts
+          deno check --config supabase/functions/gsc-sitemap-submit/deno.json supabase/functions/gsc-sitemap-submit/index.ts
