@@ -79,8 +79,86 @@ Deno.serve(async(req:Request)=>{
   };
 
   const openPRs = await github("/repos/"+OWNER+"/"+REPO+"/pulls?state=open&per_page=100");
-  if(Array.isArray(openPRs) && openPRs.some((p:any)=>String(p.title||"").startsWith("SEO Autopilot Release:"))) {
-    return json({ok:true,stage:"waiting_for_existing_pr",production_changed:false});
+  const releasePR = Array.isArray(openPRs) ? openPRs.find((p:any)=>String(p.title||"").startsWith("SEO Autopilot Release:")) : null;
+  if(releasePR) {
+    const headSha=String(releasePR.head?.sha||"");
+    const checkData=await github("/repos/"+OWNER+"/"+REPO+"/commits/"+headSha+"/check-runs");
+    const checkRuns=checkData.check_runs||[];
+    const required=["build","validate","deno-check"];
+    const ready=required.every((n:string)=>checkRuns.some((c:any)=>c.name===n&&c.status==="completed"&&c.conclusion==="success"));
+    const failed=required.some((n:string)=>checkRuns.some((c:any)=>c.name===n&&c.status==="completed"&&c.conclusion!=="success"));
+    const statusData=await github("/repos/"+OWNER+"/"+REPO+"/commits/"+headSha+"/status");
+    const vs=(statusData.statuses||[]).filter((s:any)=>String(s.context||"").toLowerCase().startsWith("vercel"));
+    const vFailed=vs.some((s:any)=>s.state==="failure"||s.state==="error");
+    const previewReady=vs.length>0&&vs.every((s:any)=>s.state==="success");
+    const match=String(releasePR.body||"").match(/Supabase release backup: ([0-9a-f-]+)/i);
+    if(failed||vFailed) {
+      if(match) await db.from("seo_release_backups").update({status:"blocked",checks:{ci_or_preview_failed:true,production_unchanged:true}}).eq("id",match[1]);
+      await github("/repos/"+OWNER+"/"+REPO+"/pulls/"+releasePR.number,{method:"PATCH",body:JSON.stringify({state:"closed"})});
+      return json({ok:false,stage:"release_pr_blocked",pr_number:releasePR.number,production_changed:false});
+    }
+    if(!ready||!previewReady) return json({ok:true,stage:"waiting_for_checks",pr_number:releasePR.number,production_changed:false});
+    if(!match) return json({ok:false,stage:"release_backup_missing",pr_number:releasePR.number,production_changed:false},500);
+    const {data:backup,error:backupErr}=await db.from("seo_release_backups").select("id,snapshot,checks").eq("id",match[1]).maybeSingle();
+    if(backupErr||!backup) return json({ok:false,stage:"release_backup_missing",pr_number:releasePR.number,production_changed:false},500);
+    const merged=await github("/repos/"+OWNER+"/"+REPO+"/pulls/"+releasePR.number+"/merge",{method:"PUT",body:JSON.stringify({sha:headSha,merge_method:"squash"})});
+    if(!merged.merged||!merged.sha) return json({ok:false,stage:"release_merge_failed",pr_number:releasePR.number,production_changed:false},502);
+    await db.from("seo_release_backups").update({status:"tested",snapshot:{...(backup.snapshot||{}),merge_sha:merged.sha,merged_at:new Date().toISOString(),pr_number:releasePR.number},checks:{...(backup.checks||{}),ci_passed:true,vercel_preview_passed:true,merged:true,production_deploy_pending:true}}).eq("id",backup.id);
+    return json({ok:true,stage:"merged_waiting_for_production_deploy",pr_number:releasePR.number,merge_sha:merged.sha,production_changed:true});
+  }
+
+  const {data:awaiting,error:awaitingErr}=await db.from("seo_release_backups").select("id,snapshot,checks").eq("status","tested").limit(5);
+  if(awaitingErr) return json({ok:false,stage:"backup_read",error:awaitingErr.message},500);
+  for(const backup of awaiting||[]) {
+    const mergeSha=String(backup.snapshot?.merge_sha||"");
+    if(!mergeSha) continue;
+    const deployed=await github("/repos/"+OWNER+"/"+REPO+"/commits/"+mergeSha+"/status");
+    const statuses=deployed.statuses||[];
+    const vs=statuses.filter((s:any)=>String(s.context||"").toLowerCase().startsWith("vercel"));
+    if(!vs.length||vs.some((s:any)=>s.state==="pending")) continue;
+    const deployFailed=vs.some((s:any)=>s.state==="failure"||s.state==="error");
+    let passed=!deployFailed;
+    let failure=deployFailed?"Vercel production deployment failed.":"";
+    if(passed) {
+      for(const route of (backup.snapshot?.routes||[])) {
+        const expected=backup.snapshot?.next_overrides?.[route];
+        if(!expected) continue;
+        let response:Response;
+        try { response=await fetch(ORIGIN+route,{headers:{"User-Agent":"AnjalSEOAutopilot/1.0"},signal:AbortSignal.timeout(12000)}); }
+        catch { passed=false;failure="Production request failed for "+route;break; }
+        if(!response.ok) { passed=false;failure="Production page HTTP "+response.status+" for "+route;break; }
+        const html=(await response.text()).slice(0,500000);
+        const titleTag=html.match(/<title\b[^>]*>[\s\S]*?<\/title>/i)?.[0]||"";
+        const descTag=html.match(/<meta\b(?=[^>]*\bname=["']description["'])[^>]*>/i)?.[0]||"";
+        const canonicalTag=html.match(/<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/i)?.[0]||"";
+        const robotsTag=html.match(/<meta\b(?=[^>]*\bname=["']robots["'])[^>]*>/i)?.[0]||"";
+        const title=decodeHtml(titleTag.replace(/<\/?title[^>]*>/gi,""));
+        const description=readAttr(descTag,"content");
+        const canonical=readAttr(canonicalTag,"href");
+        const robots=readAttr(robotsTag,"content").toLowerCase();
+        let canonicalRoute:string|null=null;
+        try { canonicalRoute=routeOf(canonical.startsWith("http")?canonical:ORIGIN+canonical); } catch { canonicalRoute=null; }
+        if(!titleTag||!descTag||!canonicalTag||robots.includes("noindex")||canonicalRoute!==route||title!==expected.title||description!==expected.description) {
+          passed=false;failure="Production metadata smoke test failed for "+route;break;
+        }
+      }
+    }
+    if(passed&&vs.every((s:any)=>s.state==="success")) {
+      await db.from("seo_release_backups").update({status:"published",checks:{...(backup.checks||{}),production_deployment_verified:true,production_smoke_passed:true,published_at:new Date().toISOString()}}).eq("id",backup.id);
+      const ids=backup.snapshot?.proposal_ids||[];
+      if(ids.length) await db.from("seo_content_change_proposals").update({status:"implemented"}).in("id",ids);
+      return json({ok:true,stage:"published_and_verified",backup_id:backup.id,merge_sha:mergeSha,production_smoke_passed:true});
+    }
+    try {
+      const reverted=await github("/repos/"+OWNER+"/"+REPO+"/reverts",{method:"POST",body:JSON.stringify({commit_sha:mergeSha})});
+      await db.from("seo_release_backups").update({status:"rolled_back",snapshot:{...(backup.snapshot||{}),rollback_sha:reverted.sha||null},checks:{...(backup.checks||{}),production_smoke_passed:false,rollback_commit_created:true,rollback_reason:failure}}).eq("id",backup.id);
+      const ids=backup.snapshot?.proposal_ids||[];
+      if(ids.length) await db.from("seo_content_change_proposals").update({status:"rolled_back"}).in("id",ids);
+      return json({ok:false,stage:"production_smoke_failed_rolled_back",backup_id:backup.id,reason:failure,rollback_sha:reverted.sha||null},502);
+    } catch(error) {
+      await db.from("seo_release_backups").update({status:"blocked",checks:{...(backup.checks||{}),production_smoke_passed:false,rollback_failed:true,rollback_error:String(error).slice(0,400),rollback_reason:failure}}).eq("id",backup.id);
+      return json({ok:false,stage:"production_smoke_failed_rollback_blocked",backup_id:backup.id,reason:failure},502);
+    }
   }
 
   const {data:proposals,error:proposalErr} = await db.from("seo_content_change_proposals")
