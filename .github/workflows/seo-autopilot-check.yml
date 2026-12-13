@@ -8,7 +8,7 @@ on:
       - "supabase/migrations/**"
       - ".github/workflows/seo-autopilot-check.yml"
   push:
-    branches: [main]
+    branches: [main, seo-autopilot-engine]
     paths:
       - "supabase/functions/seo-competitor-gap-research/**"
       - "supabase/functions/seo-content-optimizer/**"
