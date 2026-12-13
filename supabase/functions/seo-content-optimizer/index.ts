@@ -8,6 +8,15 @@ const capture=(html:string,re:RegExp)=>strip(html.match(re)?.[1]||"");
 const words=(s:string)=>[...new Set(s.toLowerCase().replace(/[^a-z0-9\s-]/g," ").split(/\s+/).filter(x=>x.length>2&&!["the","and","for","with","from","that","this","your","you","are","can","how","what","into","about","tool","tools","ai","best","use","using","online","free","anjal"].includes(x)))];
 async function page(url:string){try{const u=new URL(url);if(u.origin!==ORIGIN)return null;const r=await fetch(url,{headers:{"User-Agent":"AnjalSEOAutopilot/1.0"} ,signal:AbortSignal.timeout(10000)});if(!r.ok)return null;const html=(await r.text()).slice(0,500000);return {title:capture(html,/<title[^>]*>([\s\S]*?)<\/title>/i),description:capture(html,/<meta\b(?=[^>]*\bname=["']description["'])(?=[^>]*\bcontent=["']([^"']*)["'])[^>]*>/i),h1:capture(html,/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)};}catch{return null;}}
 function clip(s:string,n:number){return s.length<=n?s:s.slice(0,n-1).trimEnd();}
+function isRelevantQuery(query:string,url:string,current:{title:string;h1:string}){
+ const q=query.trim();
+ if(q.length<4||q.length>60||/[^a-z0-9\\s-]/i.test(q)||/\\b(site|after|before|inurl|intitle):/i.test(q))return false;
+ const terms=words(q);if(!terms.length||terms.length>8)return false;
+ let route="";try{route=new URL(url).pathname.replace(/\\//g," ");}catch{return false;}
+ if(route.trim()===""&&terms.length<2)return false;
+ const routeTerms=words(route),pageTerms=words(current.title+" "+current.h1);
+ return terms.some(w=>routeTerms.includes(w)||pageTerms.includes(w));
+}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return json({error:"POST required"},405);
@@ -33,7 +42,7 @@ Deno.serve(async(req:Request)=>{
  for(const [url,items] of byPage){
   const current=pages.get(url);if(!current)continue;
   const sorted=[...items].filter(x=>x.query.trim()).sort((a,b)=>b.impressions-a.impressions);
-  const top=sorted[0];if(!top||top.impressions<3)continue;
+  const top=sorted.find(x=>x.impressions>=10&&isRelevantQuery(x.query,url,current));if(!top)continue;
   const q=top.query.trim();
   if(q.length>=4&&!current.title.toLowerCase().includes(q.toLowerCase())){
    const base=clip(q.charAt(0).toUpperCase()+q.slice(1)+" | Anjal AI",60);
