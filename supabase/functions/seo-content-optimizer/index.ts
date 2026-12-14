@@ -8,7 +8,7 @@ const capture=(html:string,re:RegExp)=>strip(html.match(re)?.[1]||"");
 const words=(s:string)=>[...new Set(s.toLowerCase().replace(/[^a-z0-9\s-]/g," ").split(/\s+/).filter(x=>x.length>2&&!["the","and","for","with","from","that","this","your","you","are","can","how","what","into","about","tool","tools","ai","best","use","using","online","free","anjal"].includes(x)))];
 async function page(url:string){try{const u=new URL(url);if(u.origin!==ORIGIN)return null;const r=await fetch(url,{headers:{"User-Agent":"AnjalSEOAutopilot/1.0"} ,signal:AbortSignal.timeout(10000)});if(!r.ok)return null;const html=(await r.text()).slice(0,500000);return {title:capture(html,/<title[^>]*>([\s\S]*?)<\/title>/i),description:capture(html,/<meta\b(?=[^>]*\bname=["']description["'])(?=[^>]*\bcontent=["']([^"']*)["'])[^>]*>/i),h1:capture(html,/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)};}catch{return null;}}
 function clip(s:string,n:number){return s.length<=n?s:s.slice(0,n-1).trimEnd();}
-function isRelevantQuery(query:string,url:string,current:{title:string;h1:string}){
+function isRelevantQuery(query:string,url:string,current:{title:string;description:string;h1:string}){
  const q=query.trim();
  if(q.length<4||q.length>60||/[^a-z0-9\s-]/i.test(q)||/\b(site|after|before|inurl|intitle):/i.test(q))return false;
  const terms=words(q);if(terms.length<2||terms.length>8)return false;
@@ -16,7 +16,10 @@ function isRelevantQuery(query:string,url:string,current:{title:string;h1:string
  const routeTerms=words(route),pageTerms=words(current.title+" "+current.h1);
  const pageVocabulary=new Set([...routeTerms,...pageTerms]);
  const matched=terms.filter(w=>pageVocabulary.has(w)).length;
- return matched>=2&&matched/terms.length>=0.6;
+ if(matched<2||matched/terms.length<0.6)return false;
+ const metadataVocabulary=new Set(words(current.title+" "+current.description));
+ const metadataCoverage=terms.filter(w=>metadataVocabulary.has(w)).length/terms.length;
+ return metadataCoverage<0.75;
 }
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
