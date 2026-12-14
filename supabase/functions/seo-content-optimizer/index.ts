@@ -11,11 +11,12 @@ function clip(s:string,n:number){return s.length<=n?s:s.slice(0,n-1).trimEnd();}
 function isRelevantQuery(query:string,url:string,current:{title:string;h1:string}){
  const q=query.trim();
  if(q.length<4||q.length>60||/[^a-z0-9\s-]/i.test(q)||/\b(site|after|before|inurl|intitle):/i.test(q))return false;
- const terms=words(q);if(!terms.length||terms.length>8)return false;
+ const terms=words(q);if(terms.length<2||terms.length>8)return false;
  let route="";try{route=new URL(url).pathname.replace(/\//g," ");}catch{return false;}
- if(route.trim()===""&&terms.length<2)return false;
  const routeTerms=words(route),pageTerms=words(current.title+" "+current.h1);
- return terms.some(w=>routeTerms.includes(w)||pageTerms.includes(w));
+ const pageVocabulary=new Set([...routeTerms,...pageTerms]);
+ const matched=terms.filter(w=>pageVocabulary.has(w)).length;
+ return matched>=2&&matched/terms.length>=0.6;
 }
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
@@ -49,13 +50,16 @@ Deno.serve(async(req:Request)=>{
    if(base.length>=18){const {error}=await db.from("seo_content_change_proposals").upsert({target_url:url,change_type:"title",current_value:current.title,proposed_value:base,rationale:"Uses a real Search Console query with impressions for this page; pending editorial review before release.",evidence:{query:q,impressions:top.impressions,clicks:top.clicks,avg_position:Number((top.positions/Math.max(1,top.days)).toFixed(2))},backup:{title:current.title,description:current.description,h1:current.h1}}, {onConflict:"target_url,change_type,proposed_value",ignoreDuplicates:true});if(!error)titleProposals++;}
   }
   if(q.length>=4&&current.description.length>0&&!current.description.toLowerCase().includes(q.toLowerCase())){
-   const desc=clip("Explore "+q+" with Anjal AI. Compare relevant AI tools, practical uses and key features, then visit each provider's official website for current details.",160);
+   const isPromptRoute=new URL(url).pathname.startsWith("/prompt/");
+   const desc=clip(isPromptRoute
+    ? "Explore this "+q+" prompt in Anjal AI's Prompt Finder. Copy the starting point, customize the instructions and adapt it to your task."
+    : "Explore "+q+" and review this AI tool's use cases, key features and official website before choosing it.",160);
    if(desc.length>=110){const {error}=await db.from("seo_content_change_proposals").upsert({target_url:url,change_type:"meta_description",current_value:current.description,proposed_value:desc,rationale:"Aligns the snippet with an observed Search Console query; candidate only, not automatically published.",evidence:{query:q,impressions:top.impressions,clicks:top.clicks},backup:{title:current.title,description:current.description,h1:current.h1}}, {onConflict:"target_url,change_type,proposed_value",ignoreDuplicates:true});if(!error)descriptionProposals++;}
   }
  }
  // Build contextual internal-link suggestions from query overlap between existing Anjal pages.
  const pageSummaries=[...byPage.entries()].map(([url,items])=>({url,terms:new Set(items.flatMap(x=>words(x.query))),label:pages.get(url)?.h1||pages.get(url)?.title||url.split("/").pop()||"Related AI tool"})).filter(x=>x.terms.size);
- for(const source of pageSummaries){let made=0;const candidates=pageSummaries.filter(t=>t.url!==source.url).map(target=>({target,score:[...source.terms].filter(w=>target.terms.has(w)).length/Math.max(1,Math.min(source.terms.size,target.terms.size))})).filter(x=>x.score>=0.5).sort((a,b)=>b.score-a.score).slice(0,3);
+ for(const source of pageSummaries){let made=0;const sourceFamily=new URL(source.url).pathname.split("/")[1];if(sourceFamily!=="tool"&&sourceFamily!=="prompt")continue;const candidates=pageSummaries.filter(t=>t.url!==source.url&&new URL(t.url).pathname.split("/")[1]===sourceFamily).map(target=>{const shared=[...source.terms].filter(w=>target.terms.has(w));return {target,sharedCount:shared.length,score:shared.length/Math.max(1,Math.min(source.terms.size,target.terms.size))};}).filter(x=>x.sharedCount>=2&&x.score>=0.75).sort((a,b)=>b.score-a.score).slice(0,3);
   for(const c of candidates){const anchor=clip(c.target.label,70);if(!anchor||anchor.length<3)continue;const {error}=await db.from("seo_internal_link_proposals").upsert({source_url:source.url,target_url:c.target.url,anchor_text:anchor,rationale:"Pages share Search Console query topics; add a contextual link only where it helps readers navigate to a genuinely related page."},{onConflict:"source_url,target_url,anchor_text",ignoreDuplicates:true});if(!error){linkProposals++;made++;}}
  }
  // Ranking declines are tracked separately; do not rewrite pages based on one noisy data point.
