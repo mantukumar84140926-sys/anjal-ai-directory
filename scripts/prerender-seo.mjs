@@ -1903,6 +1903,110 @@ Object.assign(curatedToolProfiles, {
 });
 
 
+// Editorial SEO profiles — source-checked batch for pages with Search Console impressions.
+Object.assign(curatedToolProfiles, {
+  "openrouter": {
+    seoTitle: "OpenRouter AI Model API, Routing & Pricing | Anjal AI",
+    seoDescription: "Explore OpenRouter's unified API for AI models, model discovery, routing and provider options. Review integration steps, billing and practical safeguards.",
+    overview: "OpenRouter provides a unified interface for discovering and using AI models from multiple providers. Its official product pages describe a model catalogue with comparisons such as pricing and context length, plus an API designed to work with familiar OpenAI-compatible client patterns. Developers can create an API key, configure the OpenRouter API base URL and choose a model identifier. The service also describes routing options and provider fallbacks, while the exact model catalogue, rates and capabilities can change frequently. OpenRouter is most relevant to developers who want to compare models or integrate more than one model provider without maintaining a separate client integration for every provider. Check current model availability, provider policies and pricing before deploying an application.",
+    bestFor: [
+      "Comparing available language and multimodal models by price, context window and capabilities.",
+      "Building an application that can call different model providers through a consistent API interface.",
+      "Testing alternative models without rewriting an entire OpenAI-compatible client integration.",
+      "Reviewing routing and fallback options for applications that need provider flexibility.",
+      "Tracking model usage and estimating inference costs before selecting a production configuration."
+    ],
+    workflow: [
+      "Browse the official model catalogue and shortlist models that match the task, context size and budget.",
+      "Create an account and API key, then store the key in a server-side secret manager rather than browser code.",
+      "Configure the supported OpenAI-compatible client with OpenRouter's documented API base URL and selected model ID.",
+      "Run representative test prompts and compare output quality, latency, token usage and provider behavior.",
+      "Set spending controls where available, monitor activity and re-check model IDs and pricing before release."
+    ],
+    considerations: [
+      "Model prices, availability, context windows and provider terms can change; verify the live model page before budgeting.",
+      "A unified API does not make every model interchangeable; tool calling, structured output and multimodal support depend on the selected model.",
+      "Keep API keys private, apply least-privilege controls and avoid sending sensitive data unless provider retention and routing settings meet your requirements.",
+      "Free model access and rate limits differ from paid usage; review current plan details rather than assuming unlimited free access."
+    ],
+    sourceLabel: "OpenRouter official models and pricing",
+    sourceUrl: "https://openrouter.ai/models",
+    faq: [
+      { question: "What is OpenRouter used for?", answer: "OpenRouter provides a unified way to discover and call AI models from multiple providers. Developers can compare models and use a consistent API interface, while checking each model's own capabilities and terms." },
+      { question: "Is OpenRouter compatible with the OpenAI API format?", answer: "OpenRouter documents an OpenAI-compatible API. Its quickstart explains how to configure a client with OpenRouter's API base URL and a model identifier." },
+      { question: "Does OpenRouter have free models?", answer: "The official pricing and model pages list free model options, but availability and request limits can change. Check the current pricing page and the individual model listing before relying on free access." },
+      { question: "How is OpenRouter usage billed?", answer: "Model inference is billed according to the selected model and provider rates. OpenRouter also documents plan-specific platform fees on credit purchases, so review the current pricing page before estimating total cost." }
+    ]
+  },
+  "spinbot": {
+    seoTitle: "Spinbot Paraphrasing Tool: Rewriting & Text Editing | Anjal AI",
+    seoDescription: "Explore Spinbot's online paraphrasing tool, rewriting modes and text editing workflow. Review input limits, use cases and accuracy considerations.",
+    overview: "Spinbot is an online text-rewriting and paraphrasing tool. Its official paraphrasing page describes a workflow in which a user pastes text, chooses words to ignore if needed and runs a basic or advanced paraphrase. The provider also describes rewriting modes intended to produce shorter, default-length or longer output, along with a stated character limit on the tool page. This makes Spinbot relevant to people who want a quick alternative phrasing draft for paragraphs, articles or blog copy. A paraphrasing result still needs human editing: check that the meaning, facts, citations, tone and technical terms remain accurate, and do not use rewriting to disguise copied work or bypass attribution requirements.",
+    bestFor: [
+      "Generating an alternative wording draft from text that the user is permitted to edit.",
+      "Rephrasing a paragraph while reviewing whether its original meaning has been preserved.",
+      "Trying different output-length modes when shortening or expanding a draft.",
+      "Reworking non-sensitive blog or marketing copy before a human editorial review.",
+      "Producing a first-pass rewrite that can then be checked for clarity and accuracy."
+    ],
+    workflow: [
+      "Open the official paraphrasing tool and read its current input and usage limits.",
+      "Paste only text you own or are authorized to process, and mark any terms that should remain unchanged.",
+      "Choose the available paraphrasing mode and generate a first draft.",
+      "Compare the output with the source sentence by sentence, checking facts, names, numbers and technical terms.",
+      "Edit the result into your own voice and preserve citations or attribution wherever the underlying ideas require them."
+    ],
+    considerations: [
+      "Paraphrasing can change nuance or introduce errors; it is not a substitute for fact-checking or careful editing.",
+      "A rewritten passage does not remove the need to cite the original source or respect copyright and academic-integrity rules.",
+      "The official page states a character restriction; verify the current limit and available modes in the live tool.",
+      "Avoid pasting confidential, personal or client information unless the provider's privacy and retention terms are suitable."
+    ],
+    sourceLabel: "Spinbot official paraphrasing tool",
+    sourceUrl: "https://spinbot.com/paraphrasing-tool",
+    faq: [
+      { question: "What does Spinbot do?", answer: "Spinbot provides an online paraphrasing tool that rewrites submitted text. Its official page describes basic and advanced paraphrasing options." },
+      { question: "Can Spinbot keep selected words unchanged?", answer: "The official workflow describes an Ignore Words option for terms that should not be rewritten. Check the current interface for its exact behavior." },
+      { question: "Does Spinbot require software installation?", answer: "Spinbot presents its paraphrasing tool as a browser-based service. Check the official site for current access requirements and limitations." },
+      { question: "Should I publish a Spinbot rewrite without reviewing it?", answer: "No. Review every rewrite for accuracy, meaning, tone and attribution. Rewriting does not replace citations or permission to use source material." }
+    ]
+  },
+  "word-spinner": {
+    seoTitle: "Word Spinner AI Writing Assistant & Rewriter | Anjal AI",
+    seoDescription: "Explore Word Spinner's AI writing tools for rewriting, grammar checks, summaries, translation and drafting. Review workflows and responsible-use considerations.",
+    overview: "Word Spinner describes itself as an AI writing assistant for improving and preparing written material. Its official overview lists an AI humanizer, advanced rewriter, grammar checker, AI detector, summarizer, translator, email generator and AI chat. The provider positions these tools as support for clearer communication rather than a replacement for a person's thinking or editorial judgment. Word Spinner may be useful when moving from a rough draft to a more readable version, checking grammar, condensing a long passage or preparing a first draft of routine communication. The exact features, usage limits and plan availability should be confirmed on the provider's current website before use.",
+    bestFor: [
+      "Rewriting a draft while trying to retain its intended meaning and personal voice.",
+      "Checking grammar and reviewing suggested changes before sharing a document.",
+      "Creating a shorter summary of longer text for an initial review.",
+      "Preparing a first draft of routine emails or other everyday communication.",
+      "Translating or refining text as part of a human-reviewed writing workflow."
+    ],
+    workflow: [
+      "Choose the tool that matches the task, such as rewriting, grammar checking, summarizing or translation.",
+      "Provide only text you are authorized to process and remove sensitive details where possible.",
+      "Generate a draft or review suggestions, then compare the result with the original.",
+      "Correct factual errors, restore important nuance and ensure the final wording reflects your own intent.",
+      "Check the provider's current plan, privacy and responsible-use information before using it for ongoing work."
+    ],
+    considerations: [
+      "AI rewriting and humanizing features cannot guarantee that text will pass an AI detector or satisfy an institution's rules.",
+      "Grammar and rewriting suggestions may alter meaning; a human should approve important or professional writing.",
+      "The provider's feature list and plan limits can change, so verify current availability and pricing directly.",
+      "Do not submit confidential, personal or proprietary text without first reviewing the provider's data-handling terms."
+    ],
+    sourceLabel: "Word Spinner official product overview",
+    sourceUrl: "https://word-spinner.com/about",
+    faq: [
+      { question: "What tools does Word Spinner list?", answer: "Its official overview lists an AI humanizer, advanced rewriter, grammar checker, AI detector, summarizer, translator, email generator and AI chat." },
+      { question: "Can Word Spinner help rewrite text?", answer: "Yes. The provider lists an advanced rewriter intended to rephrase and restructure text while retaining its meaning. Review every result before using it." },
+      { question: "Does Word Spinner include a grammar checker?", answer: "The official product overview lists a grammar checker that identifies writing issues and shows changes. Confirm current availability in the product." },
+      { question: "Should Word Spinner replace human editing?", answer: "No. The provider describes its tools as support for better communication. A person should check accuracy, meaning, tone and any applicable writing rules." }
+    ]
+  }
+});
+
+
 const nonIndexableSlugs = new Set([
   "atonce", "experai", "cheatography",
   ...catalog.filter(tool => !curatedToolProfiles[tool.slug]).map(tool => tool.slug)
