@@ -58,6 +58,7 @@ const origin = (process.env.VITE_SITE_URL || "https://anjal-ai-directory.vercel.
 // the same content requirements enforced by the prerenderer. Never include
 // unverified, duplicate, thin or curated-catalog-overlapping records.
 const autopilotToolSlugs = [];
+const autopilotTools = [];
 const supabaseUrl = process.env.ANJAL_SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
 if (supabaseUrl && supabaseKey) {
@@ -93,6 +94,12 @@ if (supabaseUrl && supabaseKey) {
       knownSlugs.add(slug);
       knownDomains.add(domain);
       autopilotToolSlugs.push(slug);
+      autopilotTools.push({
+        id: row.id, name, slug, official_url: website.toString(), category: row.category ?? null,
+        short_description: row.short_description ?? null, seo_title: row.seo_title ?? null,
+        seo_description: row.seo_description ?? null, features, pricing_status: row.pricing_status ?? null,
+        verified_at: row.verified_at ?? null, source_url: row.source_url ?? null
+      });
     }
   } catch (error) {
     console.error("Autopilot sitemap lookup failed; only editorially reviewed pages will be submitted:", error instanceof Error ? error.message : String(error));
@@ -100,6 +107,10 @@ if (supabaseUrl && supabaseKey) {
 } else {
   console.warn("Autopilot sitemap lookup skipped: Supabase build environment is not configured.");
 }
+// Ship the exact sitemap-eligible verified discoveries with the client bundle. This
+// lets prerendered tool routes remain usable if the browser-side Supabase request fails.
+const generatedToolsPath = path.join(root, "src", "data", "autopilotTools.generated.json");
+fs.writeFileSync(generatedToolsPath, JSON.stringify(autopilotTools, null, 2) + "\\n");
 const urls = ["/", "/finder", "/prompts", ...categorySlugs.map(slug => `/category/${slug}`), ...indexableToolSlugs.map(slug => `/tool/${slug}`), ...autopilotToolSlugs.map(slug => `/tool/${slug}`), ...curatedPromptSlugs.map(slug => `/prompt/${slug}`)];
 const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url => `  <url><loc>${origin}${url}</loc></url>`).join("\n")}\n</urlset>\n`;
 fs.mkdirSync(path.join(root, "public"), { recursive: true });
