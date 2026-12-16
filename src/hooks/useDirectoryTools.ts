@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Tool } from "@/types/tool";
 import { tools as curatedTools } from "@/data/tools";
 import { supabase } from "@/lib/supabase";
+import generatedAutopilotRows from "@/data/autopilotTools.generated.json";
 
 type PublishedRow = {
   id: string;
@@ -67,8 +68,12 @@ function toTool(row: PublishedRow): Tool | null {
   };
 }
 
+const generatedPublishedTools = (generatedAutopilotRows as PublishedRow[])
+  .map(toTool)
+  .filter((tool): tool is Tool => Boolean(tool));
+
 export function useDirectoryTools() {
-  const [published, setPublished] = useState<Tool[]>([]);
+  const [published, setPublished] = useState<Tool[]>(() => generatedPublishedTools);
   const [loading, setLoading] = useState(Boolean(supabase));
 
   useEffect(() => {
@@ -84,7 +89,10 @@ export function useDirectoryTools() {
       .then(({ data, error }) => {
         if (!active) return;
         if (!error && data) {
-          setPublished((data as PublishedRow[]).map(toTool).filter((tool): tool is Tool => Boolean(tool)));
+          setPublished([
+            ...(data as PublishedRow[]).map(toTool).filter((tool): tool is Tool => Boolean(tool)),
+            ...generatedPublishedTools,
+          ]);
         }
         setLoading(false);
       });
