@@ -4,7 +4,13 @@ import { Link } from "react-router-dom";
 import { useDirectoryTools } from "@/hooks/useDirectoryTools";
 import { SEO } from "@/components/SEO";
 
-type Filter = "all" | "evidence" | "link-only";
+type Filter = "all" | "evidence" | "stale" | "link-only";
+const STALE_AFTER_DAYS = 30;
+function isStale(value?: string) {
+  if (!value) return false;
+  const timestamp = new Date(value).getTime();
+  return Number.isFinite(timestamp) && Date.now() - timestamp > STALE_AFTER_DAYS * 24 * 60 * 60 * 1000;
+}
 
 function checkedDate(value?: string) {
   if (!value) return null;
@@ -18,15 +24,19 @@ export default function ToolDoctor() {
   const [filter, setFilter] = useState<Filter>("all");
   const [visibleCount, setVisibleCount] = useState(100);
   const evidenceChecked = useMemo(() => tools.filter(tool => Boolean(checkedDate(tool.verificationEvidence?.checkedAt))), [tools]);
+  const staleChecks = evidenceChecked.filter(tool => isStale(tool.verificationEvidence?.checkedAt));
+  const freshChecks = evidenceChecked.length - staleChecks.length;
   const linkOnly = tools.length - evidenceChecked.length;
   const visible = useMemo(() => tools.filter(tool => {
     const hasEvidence = Boolean(checkedDate(tool.verificationEvidence?.checkedAt));
-    const matchesFilter = filter === "all" || (filter === "evidence" ? hasEvidence : !hasEvidence);
+    const stale = isStale(tool.verificationEvidence?.checkedAt);
+    const matchesFilter = filter === "all" || (filter === "evidence" ? hasEvidence && !stale : filter === "stale" ? stale : !hasEvidence);
     const matchesQuery = !query.trim() || [tool.name, tool.description, ...tool.categories, ...tool.features, ...tool.tags].join(" ").toLowerCase().includes(query.trim().toLowerCase());
     return matchesFilter && matchesQuery;
   }).sort((a, b) => {
     const aDate = a.verificationEvidence?.checkedAt || "";
     const bDate = b.verificationEvidence?.checkedAt || "";
+    if (filter === "stale") return aDate.localeCompare(bDate) || a.name.localeCompare(b.name);
     return bDate.localeCompare(aDate) || a.name.localeCompare(b.name);
   }), [tools, filter, query]);
 
@@ -37,7 +47,7 @@ export default function ToolDoctor() {
       <h1 className="mt-5 font-display text-4xl font-semibold tracking-tight sm:text-5xl">AI Tool Doctor</h1>
       <p className="mt-4 text-base leading-7 text-slate">A transparent health record for tools listed on Anjal AI. See which listings have recorded official-site checks and which are still only link-listed.</p>
     </div>
-    <section className="mt-8 grid gap-3 sm:grid-cols-3">
+    <section className="mt-8 grid gap-3 sm:grid-cols-4">
       <div className="rounded-2xl border border-line bg-white p-5 dark:border-line-dark dark:bg-surface-dark"><p className="text-xs font-medium text-slate">Tools in directory</p><p className="mt-2 font-display text-3xl font-semibold tabular-nums">{tools.length.toLocaleString()}</p></div>
       <div className="rounded-2xl border border-line bg-white p-5 dark:border-line-dark dark:bg-surface-dark"><p className="flex items-center gap-2 text-xs font-medium text-slate"><CheckCircle2 className="h-4 w-4 text-teal"/> Recorded evidence checks</p><p className="mt-2 font-display text-3xl font-semibold tabular-nums">{evidenceChecked.length.toLocaleString()}</p></div>
       <div className="rounded-2xl border border-line bg-white p-5 dark:border-line-dark dark:bg-surface-dark"><p className="flex items-center gap-2 text-xs font-medium text-slate"><Clock3 className="h-4 w-4"/> Link-only / no recorded check</p><p className="mt-2 font-display text-3xl font-semibold tabular-nums">{linkOnly.toLocaleString()}</p></div>
@@ -46,7 +56,7 @@ export default function ToolDoctor() {
       <div className="flex flex-col gap-3 sm:flex-row">
         <label className="flex flex-1 items-center gap-2 rounded-xl border border-line px-3 dark:border-line-dark"><Search className="h-4 w-4 text-slate"/><input aria-label="Search tool listings" value={query} onChange={event => { setQuery(event.target.value); setVisibleCount(100); }} placeholder="Search tools by name or category" className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none"/></label>
         <div className="flex flex-wrap gap-2">
-          {([{id:"all",label:"All tools"},{id:"evidence",label:"Evidence checked"},{id:"link-only",label:"Link-only"}] as const).map(item=><button key={item.id} type="button" onClick={()=>{ setFilter(item.id); setVisibleCount(100); }} className={"rounded-xl px-4 py-2.5 text-sm font-semibold transition " + (filter===item.id ? "bg-teal text-white" : "border border-line text-slate hover:border-teal dark:border-line-dark")}>{item.label}</button>)}
+          {([{id:"all",label:"All tools"},{id:"evidence",label:"Recent evidence"},{id:"stale",label:"Needs recheck"},{id:"link-only",label:"Link-only"}] as const).map(item=><button key={item.id} type="button" onClick={()=>{ setFilter(item.id); setVisibleCount(100); }} className={"rounded-xl px-4 py-2.5 text-sm font-semibold transition " + (filter===item.id ? "bg-teal text-white" : "border border-line text-slate hover:border-teal dark:border-line-dark")}>{item.label}</button>)}
         </div>
       </div>
       <p className="mt-3 text-xs text-slate">{loading ? "Refreshing verified directory data…" : visible.length.toLocaleString() + " listings shown"}</p>
@@ -59,10 +69,10 @@ export default function ToolDoctor() {
         return <article key={tool.id} className="rounded-2xl border border-line bg-white p-5 dark:border-line-dark dark:bg-surface-dark">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0"><h2 className="truncate text-lg font-semibold">{tool.name}</h2><p className="mt-1 text-xs text-slate">{tool.categories[0] || "AI tool"} · {tool.pricingType === "Unknown" ? "Pricing not verified" : tool.pricingType}</p></div>
-            <span className={"inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold " + (hasEvidence ? "bg-teal/10 text-teal" : "bg-amber-500/10 text-amber-700 dark:text-amber-300")}>{hasEvidence ? <ShieldCheck className="h-3.5 w-3.5"/> : <ShieldAlert className="h-3.5 w-3.5"/>}{hasEvidence ? "Evidence checked" : "Link-only"}</span>
+            <span className={"inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold " + (hasEvidence && !isStale(evidence?.checkedAt) ? "bg-teal/10 text-teal" : "bg-amber-500/10 text-amber-700 dark:text-amber-300")}>{hasEvidence && !isStale(evidence?.checkedAt) ? <ShieldCheck className="h-3.5 w-3.5"/> : <ShieldAlert className="h-3.5 w-3.5"/>}{hasEvidence ? (isStale(evidence?.checkedAt) ? "Stale evidence" : "Evidence checked") : "Link-only"}</span>
           </div>
           {hasEvidence ? <div className="mt-4 space-y-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate"><CalendarClock className="h-3.5 w-3.5"/> Last evidence check: {date}</div>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate"><CalendarClock className="h-3.5 w-3.5"/> Last evidence check: {date} · {isStale(evidence?.checkedAt) ? "Recheck recommended" : "Within 30 days"}</div>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-xl bg-line/50 p-3 dark:bg-white/5"><span className="block text-slate">Homepage</span><strong className="mt-1 block">{evidence?.homepageReachable ? "Reachable" : "Not confirmed"}</strong></div>
               <div className="rounded-xl bg-line/50 p-3 dark:bg-white/5"><span className="block text-slate">Capabilities found</span><strong className="mt-1 block">{evidence?.verifiedFeatures?.length || 0}</strong></div>
