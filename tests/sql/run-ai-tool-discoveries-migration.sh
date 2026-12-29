@@ -22,7 +22,7 @@ values ('https://www.example.ai/product-a/?utm_source=test#section', 'example.ai
 SQL
 
 # Exercise the actual CLI-generated migration committed to this branch.
-psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261229054322_all_plus_product_url_uniqueness.sql
+psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261229054617_all_plus_product_url_uniqueness.sql
 
 psql -v ON_ERROR_STOP=1 <<'SQL'
 do $$
