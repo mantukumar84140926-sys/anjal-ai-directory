@@ -45,8 +45,6 @@ const categoryMap: Record<string, string> = {
   "other": "other"
 };
 
-const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-
 export const normalizeToolName = (value: string) =>
   value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
