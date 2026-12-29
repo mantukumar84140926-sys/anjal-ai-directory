@@ -21,7 +21,8 @@ insert into public.ai_tool_discoveries (official_url, normalized_domain)
 values ('https://www.example.ai/product-a/?utm_source=test#section', 'example.ai');
 SQL
 
-psql -v ON_ERROR_STOP=1 -f docs/database/ai-tool-discoveries-product-url-uniqueness.sql
+# Exercise the actual CLI-generated migration committed to this branch.
+psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261229054322_all_plus_product_url_uniqueness.sql
 
 psql -v ON_ERROR_STOP=1 <<'SQL'
 do $$
@@ -64,5 +65,5 @@ begin
 end
 $$;
 
-select 'PASS: migration backfill, same-host products, and duplicate URL protection' as result;
+select 'PASS: CLI migration backfill, same-host products, and duplicate URL protection' as result;
 SQL
