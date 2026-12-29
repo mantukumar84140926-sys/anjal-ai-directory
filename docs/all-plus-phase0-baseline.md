@@ -53,3 +53,13 @@ Baseline branch: `main` (left unchanged)
 ## Current status
 
 Changes remain isolated to the working branch and draft PR. On commit `203a31f`, both GitHub Actions workflows passed: Catalog Validation and Build Anjal AI (including `npm run validate:catalog` and `npm run build`). Vercel reported the branch preview as Ready. ESLint has not yet been run by CI. No database rows, secrets, production settings or production deployment targets have been changed. The draft PR remains unmerged.
+
+
+## Discovery identity fix — prepared, not deployed
+
+- Confirmed the ingestion bottleneck: the original table constraint and both discovery upserts used hostname-only identity.
+- Updated the discovery Edge Function on this branch to populate `normalized_url` and use it as the upsert conflict target for both RSS and GitHub candidates. Canonicalization removes `www.`, query strings, fragments and trailing slashes while retaining product paths.
+- Read-only duplicate preflight against the current 947-row table found no collisions under the proposed canonical URL expression, so the unique URL index is currently feasible.
+- Added a proposed additive SQL script under `docs/database/ai-tool-discoveries-product-url-uniqueness.sql`. It backfills the new identity, replaces hostname uniqueness with URL uniqueness, and leaves the old hostname column available for grouping.
+- The SQL is deliberately documented as a proposal rather than a numbered migration because the Supabase CLI migration-generation command is not available through the connected tools in this session. It must be moved into a timestamped migration generated with `supabase migration new`, then tested on a Supabase development branch before any production application.
+- Edge Function deployment must happen only after the schema migration is applied. No migration was applied, no Edge Function was deployed, and no live rows were changed.
