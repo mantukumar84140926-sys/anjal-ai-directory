@@ -24,6 +24,16 @@ for (const file of files) {
 }
 
 const normalizeName = (value) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const normalizeWebsiteIdentity = (value) => {
+  try {
+    const url = new URL(value);
+    const hostname = url.hostname.replace(/^www\./i, "").toLowerCase();
+    const pathname = url.pathname.replace(/\/+$/, "").toLowerCase();
+    return hostname + pathname;
+  } catch {
+    return "";
+  }
+};
 const normalizeDomain = (value) => {
   try {
     return new URL(value).hostname.replace(/^www\./i, "").toLowerCase();
@@ -38,6 +48,7 @@ const seen = {
   id: new Map(),
   slug: new Map(),
   name: new Map(),
+  website: new Map(),
 };
 const domains = new Map();
 
@@ -72,6 +83,9 @@ for (const entry of entries) {
     errors.push(`non-HTTPS website: ${entry.name} (${entry.website})`);
   }
 
+  const websiteIdentity = normalizeWebsiteIdentity(entry.website);
+  recordDuplicate(seen.website, websiteIdentity, entry, "normalized website identity");
+
   const domain = normalizeDomain(entry.website);
   if (domains.has(domain)) {
     const first = domains.get(domain);
@@ -86,6 +100,7 @@ console.log(`Catalog source entries: ${entries.length}`);
 console.log(`Unique IDs: ${seen.id.size}`);
 console.log(`Unique slugs: ${seen.slug.size}`);
 console.log(`Unique normalized names: ${seen.name.size}`);
+console.log(`Unique normalized website identities: ${seen.website.size}`);
 console.log(`Unique normalized domains: ${domains.size}`);
 
 if (seen.name.size !== 1000) {
