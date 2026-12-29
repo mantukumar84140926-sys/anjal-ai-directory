@@ -57,14 +57,14 @@ on conflict(user_id) do update set preferred_categories=excluded.preferred_categ
 insert into public.user_preferences(user_id,preferred_categories)
 values ('11111111-1111-4111-8111-111111111111',array['coding','research'])
 on conflict(user_id) do update set preferred_categories=excluded.preferred_categories;
-do $
+do $$
 begin
   if (select count(*) from public.tool_reviews) <> 1 then raise exception 'Owner cannot read own pending review'; end if;
   if (select count(*) from public.tool_favorites) <> 1 then raise exception 'Owner cannot read own favorite'; end if;
   if (select count(*) from public.user_preferences where preferred_categories=array['coding','research']) <> 1 then raise exception 'Owner preferences upsert failed'; end if;
   raise notice 'PASS: owner can read own pending review, favorite and saved preferences';
 end
-$;
+$$;
 reset role;
 SQL
 
@@ -72,14 +72,14 @@ SQL
 psql -v ON_ERROR_STOP=1 <<'SQL'
 set role authenticated;
 set request.jwt.claim.sub = '22222222-2222-4222-8222-222222222222';
-do $
+do $$
 begin
   if (select count(*) from public.tool_reviews) <> 0 then raise exception 'Other user can read pending review'; end if;
   if (select count(*) from public.tool_favorites) <> 0 then raise exception 'Other user can read favorites'; end if;
   if (select count(*) from public.user_preferences) <> 0 then raise exception 'Other user can read preferences'; end if;
   raise notice 'PASS: other users cannot read pending reviews, favorites or preferences';
 end
-$;
+$$;
 reset role;
 SQL
 
@@ -100,12 +100,12 @@ fi
 psql -v ON_ERROR_STOP=1 <<'SQL'
 update public.tool_reviews set status='approved' where tool_slug='sample-tool';
 set role anon;
-do $
+do $$
 begin
   if (select count(*) from public.tool_reviews where tool_slug='sample-tool') <> 1 then raise exception 'Anon cannot read approved review'; end if;
   raise notice 'PASS: anon can read approved reviews';
 end
-$;
+$$;
 reset role;
 select 'PASS: review, favorites and personalization RLS smoke test' as result;
 SQL
