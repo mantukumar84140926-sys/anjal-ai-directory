@@ -61,6 +61,20 @@ function safeUrl(raw: string): URL | null {
 }
 
 
+// Identity is the canonical HTTPS product URL, not just its hostname.
+// This allows multiple products on one platform while collapsing www/trailing-slash variants.
+function normalizeOfficialUrl(url: URL): string {
+  const normalized = new URL(url.toString());
+  normalized.hostname = normalized.hostname.toLowerCase().replace(/^www\\./, "");
+  normalized.search = "";
+  normalized.hash = "";
+  if (normalized.pathname.length > 1) {
+    normalized.pathname = normalized.pathname.replace(/\\/+$/, "");
+  }
+  return normalized.toString().replace(/\\/$/, normalized.pathname === "/" ? "" : "/");
+}
+
+
 function inferCategory(text: string): string {
   const value = text.toLowerCase();
   if (/image|image generation|text.to.image|diffusion|stable diffusion/.test(value)) return "image-generation";
@@ -241,6 +255,7 @@ Deno.serve(async (req: Request) => {
           slug,
           official_url: url.toString(),
           normalized_domain: domain,
+          normalized_url: normalizeOfficialUrl(url),
           source_url: entry.sourceUrl,
           short_description: entry.description.slice(0, 300) || `Candidate discovered from ${entry.sourceName}.`,
           full_description: entry.description || null,
@@ -253,7 +268,7 @@ Deno.serve(async (req: Request) => {
           },
           verification_status: "pending",
           publication_status: "discovered",
-        }, { onConflict: "normalized_domain", ignoreDuplicates: true }).select("id");
+        }, { onConflict: "normalized_url", ignoreDuplicates: true }).select("id");
 
         if (error) {
           errors.push(`${entry.title}: ${error.message}`);
@@ -283,6 +298,7 @@ Deno.serve(async (req: Request) => {
         slug,
         official_url: url.toString(),
         normalized_domain: domain,
+          normalized_url: normalizeOfficialUrl(url),
         source_url: entry.sourceUrl,
         category: inferCategory(`${entry.title} ${entry.description}`),
         short_description: entry.description.slice(0, 300),
@@ -290,7 +306,7 @@ Deno.serve(async (req: Request) => {
         source_evidence: { feed: entry.sourceName, feed_url: entry.sourceUrl, item_url: entry.articleUrl, candidate_url: entry.url, discovered_by: "github-search" },
         verification_status: "pending",
         publication_status: "discovered",
-      }, { onConflict: "normalized_domain", ignoreDuplicates: true }).select("id");
+      }, { onConflict: "normalized_url", ignoreDuplicates: true }).select("id");
       if (error) errors.push(`${entry.title}: ${error.message}`);
       else if (data?.length) recordsInserted += data.length;
       else duplicateOrSkipped++;
