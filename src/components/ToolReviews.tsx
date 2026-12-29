@@ -15,16 +15,19 @@ export function ToolReviews({toolSlug}:{toolSlug:string}) {
   const [status,setStatus]=useState("");
   const [busy,setBusy]=useState(false);
   const [tableAvailable,setTableAvailable]=useState(true);
+  const [myReviewStatus,setMyReviewStatus]=useState<string|null>(null);
 
   async function load(){
     if(!supabase){setLoading(false);setTableAvailable(false);return;}
-    const {data,error}=await supabase.from("tool_reviews").select("id,display_name,rating,review_text,status,created_at").eq("tool_slug",toolSlug).order("created_at",{ascending:false}).limit(30);
-    if(error){setTableAvailable(false);setLoading(false);return;}
-    setTableAvailable(true);setReviews((data||[]) as Review[]);setLoading(false);
+    const [publicResult, ownResult] = await Promise.all([
+      supabase.from("tool_reviews").select("id,display_name,rating,review_text,status,created_at").eq("tool_slug",toolSlug).eq("status","approved").order("created_at",{ascending:false}).limit(30),
+      session ? supabase.from("tool_reviews").select("id,status").eq("tool_slug",toolSlug).eq("user_id",session.user.id).maybeSingle() : Promise.resolve({data:null,error:null}),
+    ]);
+    if(publicResult.error || ownResult.error){setTableAvailable(false);setLoading(false);return;}
+    setTableAvailable(true);setReviews((publicResult.data||[]) as Review[]);setMyReviewStatus(ownResult.data?.status||null);setLoading(false);
   }
-  useEffect(()=>{void load();},[toolSlug]);
+  useEffect(()=>{void load();},[toolSlug,session?.user.id]);
   const publicReviews=reviews.filter(review=>review.status==="approved");
-  const ownPending=reviews.find(review=>review.status==="pending");
   const average=useMemo(()=>publicReviews.length?publicReviews.reduce((sum,review)=>sum+review.rating,0)/publicReviews.length:0,[publicReviews]);
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();

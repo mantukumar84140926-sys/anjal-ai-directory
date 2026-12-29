@@ -35,7 +35,8 @@ create policy tool_reviews_delete_own_pending on public.tool_reviews
   for delete to authenticated
   using ((select auth.uid()) = user_id and status = 'pending');
 revoke all on public.tool_reviews from anon, authenticated;
-grant select (id, tool_slug, display_name, rating, review_text, status, created_at, updated_at) on public.tool_reviews to anon, authenticated;
+grant select (id, user_id, tool_slug, display_name, rating, review_text, status, created_at, updated_at) on public.tool_reviews to authenticated;
+grant select (id, tool_slug, display_name, rating, review_text, status, created_at, updated_at) on public.tool_reviews to anon;
 grant insert (user_id, tool_slug, display_name, rating, review_text, status) on public.tool_reviews to authenticated;
 grant update (display_name, rating, review_text, updated_at) on public.tool_reviews to authenticated;
 grant delete on public.tool_reviews to authenticated;
@@ -54,7 +55,7 @@ create policy tool_favorites_owner_insert on public.tool_favorites for insert to
 drop policy if exists tool_favorites_owner_delete on public.tool_favorites;
 create policy tool_favorites_owner_delete on public.tool_favorites for delete to authenticated using ((select auth.uid()) = user_id);
 revoke all on public.tool_favorites from anon, authenticated;
-grant select (tool_slug, created_at) on public.tool_favorites to authenticated;
+grant select (user_id, tool_slug, created_at) on public.tool_favorites to authenticated;
 grant insert (user_id, tool_slug) on public.tool_favorites to authenticated;
 grant delete on public.tool_favorites to authenticated;
 
@@ -74,6 +75,6 @@ create policy user_preferences_owner_update on public.user_preferences for updat
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 revoke all on public.user_preferences from anon, authenticated;
-grant select (preferred_categories, updated_at) on public.user_preferences to authenticated;
+grant select (user_id, preferred_categories, updated_at) on public.user_preferences to authenticated;
 grant insert (user_id, preferred_categories, updated_at) on public.user_preferences to authenticated;
 grant update (preferred_categories, updated_at) on public.user_preferences to authenticated;
