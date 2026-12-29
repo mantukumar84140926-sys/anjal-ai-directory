@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Search, ShieldAlert, ShieldCheck, Scale } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useDirectoryTools } from "@/hooks/useDirectoryTools";
@@ -14,15 +14,16 @@ const rubric = [
 ] as const;
 export default function TrustScore() {
   const { tools, loading } = useDirectoryTools();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [query,setQuery]=useState(params.get("q")||"");
   const [filter,setFilter]=useState<"all"|"scored"|"unscored">("all");
   const [visibleCount,setVisibleCount]=useState(100);
+  useEffect(()=>{setQuery(params.get("q")||"");setVisibleCount(100);},[params]);
   const focusSlug=params.get("tool");
   const visible=useMemo(()=>tools.filter(tool=>{
     const score=typeof tool.verificationEvidence?.qualityScore==="number";
     const matchesFilter=filter==="all"||(filter==="scored"?score:!score);
-    const matchesQuery=!query.trim()||[tool.name,tool.description,...tool.categories].join(" ").toLowerCase().includes(query.trim().toLowerCase());
+    const matchesQuery=!query.trim()||[tool.name,tool.description,...tool.categories,...tool.features,...tool.tags].join(" ").toLowerCase().includes(query.trim().toLowerCase());
     const matchesFocus=!focusSlug||tool.slug===focusSlug;
     return matchesFilter&&matchesQuery&&matchesFocus;
   }).sort((a,b)=>(b.verificationEvidence?.qualityScore??-1)-(a.verificationEvidence?.qualityScore??-1)||a.name.localeCompare(b.name)),[tools,filter,query,focusSlug]);
@@ -32,7 +33,7 @@ export default function TrustScore() {
     <SEO title="Trust & Evidence Score — How Anjal Checks AI Tools" description="Understand Anjal AI's transparent automated evidence score, its six weighted checks, and which tool listings have recorded evidence." canonical={window.location.origin+"/trust"}/>
     <div className="max-w-3xl"><div className="inline-flex items-center gap-2 rounded-full border border-teal/20 bg-teal/5 px-3 py-1.5 text-xs font-semibold text-teal"><ShieldCheck className="h-3.5 w-3.5"/> ANJAL EVIDENCE STANDARD</div><h1 className="mt-5 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Trust & Evidence Score</h1><p className="mt-4 text-base leading-7 text-slate">Every score is based on six visible automated checks. See exactly which signals contributed—and where Anjal has no recorded evidence yet.</p></div>
     <section className="mt-8 grid gap-3 sm:grid-cols-3"><div className="rounded-2xl border border-line bg-white p-5 dark:border-line-dark dark:bg-surface-dark"><p className="text-xs text-slate">Directory listings</p><p className="mt-2 font-display text-3xl font-semibold tabular-nums">{tools.length.toLocaleString()}</p></div><div className="rounded-2xl border border-line bg-white p-5 dark:border-line-dark dark:bg-surface-dark"><p className="text-xs text-slate">Listings with evidence score</p><p className="mt-2 font-display text-3xl font-semibold tabular-nums">{scored.toLocaleString()}</p></div><div className="rounded-2xl border border-line bg-white p-5 dark:border-line-dark dark:bg-surface-dark"><p className="text-xs text-slate">Not yet scored</p><p className="mt-2 font-display text-3xl font-semibold tabular-nums">{(tools.length-scored).toLocaleString()}</p></div></section>
-    <section className="mt-8 rounded-2xl border border-line bg-white p-5 dark:border-line-dark dark:bg-surface-dark"><div className="flex flex-col gap-3 sm:flex-row"><label className="flex flex-1 items-center gap-2 rounded-xl border border-line px-3 dark:border-line-dark"><Search className="h-4 w-4 text-slate"/><input aria-label="Search trust score listings" value={query} onChange={event=>{setQuery(event.target.value);setVisibleCount(100);}} placeholder="Search tools…" className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none"/></label><div className="flex flex-wrap gap-2">{([{id:"all",label:"All"},{id:"scored",label:"Scored"},{id:"unscored",label:"Not scored"}] as const).map(option=><button key={option.id} type="button" onClick={()=>{setFilter(option.id);setVisibleCount(100);}} className={"rounded-xl px-4 py-2.5 text-sm font-semibold "+(filter===option.id?"bg-teal text-white":"border border-line text-slate dark:border-line-dark")}>{option.label}</button>)}</div></div><p className="mt-3 text-xs text-slate">{loading?"Refreshing evidence records…":visible.length.toLocaleString()+" listings shown"}</p></section>
+    <section className="mt-8 rounded-2xl border border-line bg-white p-5 dark:border-line-dark dark:bg-surface-dark"><div className="flex flex-col gap-3 sm:flex-row"><label className="flex flex-1 items-center gap-2 rounded-xl border border-line px-3 dark:border-line-dark"><Search className="h-4 w-4 text-slate"/><input aria-label="Search trust score listings" value={query} onChange={event=>{setQuery(event.target.value);setVisibleCount(100);const next=new URLSearchParams(params);if(event.target.value)next.set("q",event.target.value);else next.delete("q");setParams(next,{replace:true});}} placeholder="Search tools…" className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none"/></label><div className="flex flex-wrap gap-2">{([{id:"all",label:"All"},{id:"scored",label:"Scored"},{id:"unscored",label:"Not scored"}] as const).map(option=><button key={option.id} type="button" onClick={()=>{setFilter(option.id);setVisibleCount(100);}} className={"rounded-xl px-4 py-2.5 text-sm font-semibold "+(filter===option.id?"bg-teal text-white":"border border-line text-slate dark:border-line-dark")}>{option.label}</button>)}</div></div><p className="mt-3 text-xs text-slate">{loading?"Refreshing evidence records…":visible.length.toLocaleString()+" listings shown"}</p></section>
     <section className="mt-5 space-y-4">{visible.slice(0,visibleCount).map(tool=>{
       const score=tool.verificationEvidence?.qualityScore;
       const breakdown=tool.verificationEvidence?.scoreBreakdown;
