@@ -104,6 +104,24 @@ const featurePages = [
   }
 ];
 
+const replaceRootContent = (html, body) => {
+  const rootStart = html.indexOf('<div id="root">');
+  if (rootStart < 0) throw new Error("React root element was not found.");
+  const contentStart = rootStart + '<div id="root">'.length;
+  const divTags = /<\\/?div\\b[^>]*>/gi;
+  divTags.lastIndex = contentStart;
+  let depth = 1;
+  let match;
+  while ((match = divTags.exec(html))) {
+    if (match[0].startsWith("</")) depth--;
+    else if (!match[0].endsWith("/>")) depth++;
+    if (depth === 0) {
+      return html.slice(0, contentStart) + body + html.slice(divTags.lastIndex);
+    }
+  }
+  throw new Error("React root closing tag could not be located.");
+};
+
 const renderPage = page => {
   const canonical = origin + page.route;
   const sections = page.sections.map(([heading, body]) => "<section><h2>" + escapeHtml(heading) + "</h2><p>" + escapeHtml(body) + "</p></section>").join("");
@@ -128,7 +146,7 @@ const renderPage = page => {
   if (canonicalTags.length !== 1 || !canonicalTags[0].includes("href=\"" + canonical + "\"")) throw new Error("Invalid canonical for " + page.route);
   if (descTags.length !== 1 || !descTags[0].includes("content=\"" + escapeHtml(page.description) + "\"")) throw new Error("Invalid description for " + page.route);
   if (robotTags.length !== 1 || !robotTags[0].includes("content=\"" + robots + "\"")) throw new Error("Invalid robots for " + page.route);
-  html = html.replace('<div id="root"></div>', '<div id="root">' + body + "</div>");
+  html = replaceRootContent(html, body);
   const output = path.join(dist, ...page.route.slice(1).split("/"), "index.html");
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, html);
