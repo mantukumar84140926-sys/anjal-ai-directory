@@ -107,27 +107,27 @@ const featurePages = [
 const renderPage = page => {
   const canonical = origin + page.route;
   const sections = page.sections.map(([heading, body]) => "<section><h2>" + escapeHtml(heading) + "</h2><p>" + escapeHtml(body) + "</p></section>").join("");
-  const body = "<main><nav><a href=\\"/\\">Anjal AI</a> / <strong>" + escapeHtml(page.h1) + "</strong></nav><h1>" + escapeHtml(page.h1) + "</h1><p>" + escapeHtml(page.intro) + "</p>" + sections + "<p><a href=\\"/finder\\">AI Tool Finder</a> · <a href=\\"/compare\\">Compare AI tools</a> · <a href=\\"/doctor\\">AI Tool Doctor</a> · <a href=\\"/radar\\">Daily AI Radar</a> · <a href=\\"/trust\\">Trust &amp; Evidence Score</a></p></main>";
+  const body = "<main><nav><a href=\"/\">Anjal AI</a> / <strong>" + escapeHtml(page.h1) + "</strong></nav><h1>" + escapeHtml(page.h1) + "</h1><p>" + escapeHtml(page.intro) + "</p>" + sections + "<p><a href=\"/finder\">AI Tool Finder</a> · <a href=\"/compare\">Compare AI tools</a> · <a href=\"/doctor\">AI Tool Doctor</a> · <a href=\"/radar\">Daily AI Radar</a> · <a href=\"/trust\">Trust &amp; Evidence Score</a></p></main>";
   let html = template;
   html = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, "<title>" + escapeHtml(page.title) + "</title>");
   const robots = page.robots || "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1";
   const tags = [
-    ["meta", "name", "description", "<meta name=\\"description\\" content=\\"" + escapeHtml(page.description) + "\\">"],
-    ["meta", "name", "robots", "<meta name=\\"robots\\" content=\\"" + escapeHtml(robots) + "\\">"],
-    ["link", "rel", "canonical", "<link rel=\\"canonical\\" href=\\"" + escapeHtml(canonical) + "\\">"],
-    ["meta", "property", "og:title", "<meta property=\\"og:title\\" content=\\"" + escapeHtml(page.title) + "\\">"],
-    ["meta", "property", "og:description", "<meta property=\\"og:description\\" content=\\"" + escapeHtml(page.description) + "\\">"],
-    ["meta", "property", "og:url", "<meta property=\\"og:url\\" content=\\"" + escapeHtml(canonical) + "\\">"],
-    ["meta", "name", "twitter:title", "<meta name=\\"twitter:title\\" content=\\"" + escapeHtml(page.title) + "\\">"],
-    ["meta", "name", "twitter:description", "<meta name=\\"twitter:description\\" content=\\"" + escapeHtml(page.description) + "\\">"]
+    ["meta", "name", "description", "<meta name=\"description\" content=\"" + escapeHtml(page.description) + "\">"],
+    ["meta", "name", "robots", "<meta name=\"robots\" content=\"" + escapeHtml(robots) + "\">"],
+    ["link", "rel", "canonical", "<link rel=\"canonical\" href=\"" + escapeHtml(canonical) + "\">"],
+    ["meta", "property", "og:title", "<meta property=\"og:title\" content=\"" + escapeHtml(page.title) + "\">"],
+    ["meta", "property", "og:description", "<meta property=\"og:description\" content=\"" + escapeHtml(page.description) + "\">"],
+    ["meta", "property", "og:url", "<meta property=\"og:url\" content=\"" + escapeHtml(canonical) + "\">"],
+    ["meta", "name", "twitter:title", "<meta name=\"twitter:title\" content=\"" + escapeHtml(page.title) + "\">"],
+    ["meta", "name", "twitter:description", "<meta name=\"twitter:description\" content=\"" + escapeHtml(page.description) + "\">"]
   ];
   for (const [tag, attr, value, replacement] of tags) html = replaceHeadTag(html, tag, attr, value, replacement);
   const canonicalTags = html.match(/<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/gi) || [];
   const descTags = html.match(/<meta\b(?=[^>]*\bname=["']description["'])[^>]*>/gi) || [];
   const robotTags = html.match(/<meta\b(?=[^>]*\bname=["']robots["'])[^>]*>/gi) || [];
-  if (canonicalTags.length !== 1 || !canonicalTags[0].includes("href=\\"" + canonical + "\\"")) throw new Error("Invalid canonical for " + page.route);
-  if (descTags.length !== 1 || !descTags[0].includes("content=\\"" + escapeHtml(page.description) + "\\"")) throw new Error("Invalid description for " + page.route);
-  if (robotTags.length !== 1 || !robotTags[0].includes("content=\\"" + robots + "\\"")) throw new Error("Invalid robots for " + page.route);
+  if (canonicalTags.length !== 1 || !canonicalTags[0].includes("href=\"" + canonical + "\"")) throw new Error("Invalid canonical for " + page.route);
+  if (descTags.length !== 1 || !descTags[0].includes("content=\"" + escapeHtml(page.description) + "\"")) throw new Error("Invalid description for " + page.route);
+  if (robotTags.length !== 1 || !robotTags[0].includes("content=\"" + robots + "\"")) throw new Error("Invalid robots for " + page.route);
   html = html.replace('<div id="root"></div>', '<div id="root">' + body + "</div>");
   const output = path.join(dist, ...page.route.slice(1).split("/"), "index.html");
   fs.mkdirSync(path.dirname(output), { recursive: true });
