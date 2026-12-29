@@ -5,12 +5,14 @@ on:
     branches: [main]
     paths:
       - "docs/database/**"
+      - "supabase/migrations/**"
       - "tests/sql/**"
       - ".github/workflows/sql-migration-smoke.yml"
   push:
     branches: [feature/all-plus-roadmap-phase0]
     paths:
       - "docs/database/**"
+      - "supabase/migrations/**"
       - "tests/sql/**"
       - ".github/workflows/sql-migration-smoke.yml"
 
@@ -46,7 +48,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-      - name: Apply proposed product URL migration to disposable PostgreSQL
+      - name: Apply CLI-generated product URL migration to disposable PostgreSQL
         run: bash tests/sql/run-ai-tool-discoveries-migration.sh
-      - name: Verify internal SEO table grants on disposable PostgreSQL
+      - name: Verify internal SEO table grants proposal on disposable PostgreSQL
         run: bash tests/sql/run-seo-private-table-grants.sh
