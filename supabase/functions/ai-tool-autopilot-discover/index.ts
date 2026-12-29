@@ -298,7 +298,7 @@ Deno.serve(async (req: Request) => {
         slug,
         official_url: url.toString(),
         normalized_domain: domain,
-          normalized_url: normalizeOfficialUrl(url),
+        normalized_url: normalizeOfficialUrl(url),
         source_url: entry.sourceUrl,
         category: inferCategory(`${entry.title} ${entry.description}`),
         short_description: entry.description.slice(0, 300),
