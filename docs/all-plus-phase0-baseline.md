@@ -39,7 +39,7 @@ Baseline branch: `main` (left unchanged)
 - Catalog validation reports duplicate IDs, slugs, normalized names and normalized website identities with affected records; shared hostnames are warnings, not automatic duplicates.
 - Existing 1,000-entry invariant is retained unless a separate audited decision changes it.
 - Existing routes and tool profiles remain intact.
-- TypeScript build and catalog validation must pass before proposing a merge; lint is a separate outstanding check because the current CI workflows do not run it.
+- TypeScript build, catalog validation and ESLint must pass before proposing a merge; the build workflow now includes `npm run lint`.
 - Any database cleanup is separately reviewed and backed up before mutation.
 
 ## Phase 0 implementation update
@@ -52,7 +52,7 @@ Baseline branch: `main` (left unchanged)
 
 ## Current status
 
-Changes remain isolated to the working branch and draft PR. On commit `203a31f`, both GitHub Actions workflows passed: Catalog Validation and Build Anjal AI (including `npm run validate:catalog` and `npm run build`). Vercel reported the branch preview as Ready. ESLint has not yet been run by CI. No database rows, secrets, production settings or production deployment targets have been changed. The draft PR remains unmerged.
+Changes remain isolated to the working branch and draft PR. On commit `203a31f`, both GitHub Actions workflows passed: Catalog Validation and Build Anjal AI (including `npm run validate:catalog` and `npm run build`). ESLint was subsequently added to the Build Anjal AI workflow; its first result is pending on the latest branch commit. No database rows, secrets, production settings or production deployment targets have been changed. The draft PR remains unmerged.
 
 
 ## Discovery identity fix — prepared, not deployed
