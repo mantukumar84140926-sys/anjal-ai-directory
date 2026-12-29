@@ -1,0 +1,50 @@
+name: SQL Migration Smoke Test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/database/ai-tool-discoveries-product-url-uniqueness.sql"
+      - "tests/sql/**"
+      - ".github/workflows/sql-migration-smoke.yml"
+  push:
+    branches: [feature/all-plus-roadmap-phase0]
+    paths:
+      - "docs/database/ai-tool-discoveries-product-url-uniqueness.sql"
+      - "tests/sql/**"
+      - ".github/workflows/sql-migration-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-migration-smoke:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: anjal_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d anjal_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: anjal_test
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply proposed migration to disposable PostgreSQL
+        run: bash tests/sql/run-ai-tool-discoveries-migration.sh
