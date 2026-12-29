@@ -14,7 +14,8 @@ function Value({ children }: { children: React.ReactNode }) {
 export default function ToolCompare() {
   const { tools, loading } = useDirectoryTools();
   const [params, setParams] = useSearchParams();
-  const selectedSlugs = (params.get("tools") || "").split(",").map(value => value.trim()).filter(Boolean).slice(0, MAX_TOOLS);
+  const requestedSlugs = (params.get("tools") || "").split(",").map(value => value.trim()).filter(Boolean);
+  const selectedSlugs = requestedSlugs.filter((slug, index, values) => values.indexOf(slug) === index && tools.some(tool => tool.slug === slug)).slice(0, MAX_TOOLS);
   const selected = useMemo(() => selectedSlugs.map(slug => tools.find(tool => tool.slug === slug)).filter((tool): tool is Tool => Boolean(tool)), [selectedSlugs, tools]);
   const addTool = (slug: string) => {
     if (!slug || selectedSlugs.includes(slug) || selectedSlugs.length >= MAX_TOOLS) return;
