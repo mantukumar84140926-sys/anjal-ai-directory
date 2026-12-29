@@ -17,31 +17,36 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "GET" && req.method !== "POST") return respond(405, { error: "Method not allowed." });
 
   const authorization = req.headers.get("Authorization") || "";
-  const token = authorization.replace(/^Bearer\s+/i, "");
+  const token = authorization.replace(/^Bearer\\s+/i, "");
   if (!token || token === authorization) return respond(401, { error: "Sign in is required." });
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  // This allowlist is server-side only; never trust a client-provided role or email.
   const adminEmails = ["mantukumar84140926@gmail.com"];
+  if (!supabaseUrl || !serviceKey) return respond(503, { error: "Moderation service is not configured." });
 
-  if (!supabaseUrl || !anonKey || !serviceKey) return respond(503, { error: "Moderation service is not configured." });
-
-  const authClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: authData, error: authError } = await authClient.auth.getUser(token);
-  if (authError || !authData.user?.email) return respond(401, { error: "Your session is invalid or expired." });
+  // Validate the caller's bearer token with Supabase Auth using the server-only key.
+  // Never trust an email or role supplied by the browser.
+  const adminClient = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: authData, error: authError } = await adminClient.auth.getUser(token);
+  if (authError || !authData.user?.email) {
+    console.error("Admin moderation authentication failed", authError?.message || "No user email");
+    return respond(401, { error: "Your session could not be validated. Please sign in again." });
+  }
 
   const email = authData.user.email.trim().toLowerCase();
   if (!adminEmails.includes(email)) return respond(403, { error: "This account is not authorized to moderate reviews." });
-
-  const adminClient = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
   if (req.method === "GET") {
     const { data, error } = await adminClient.from("tool_reviews")
       .select("id,tool_slug,display_name,rating,review_text,created_at")
       .eq("status", "pending").order("created_at", { ascending: true }).limit(100);
-    if (error) return respond(500, { error: "Pending reviews could not be loaded." });
+    if (error) {
+      console.error("Admin moderation queue query failed", error.message);
+      return respond(500, { error: "Pending reviews could not be loaded." });
+    }
     return respond(200, { reviews: data || [] });
   }
 
@@ -62,7 +67,10 @@ Deno.serve(async (req: Request) => {
     .update({ status: action === "approve" ? "approved" : "rejected" })
     .eq("id", id).eq("status", "pending")
     .select("id,status").maybeSingle();
-  if (error) return respond(500, { error: "The review status could not be updated." });
+  if (error) {
+    console.error("Admin moderation update failed", error.message);
+    return respond(500, { error: "The review status could not be updated." });
+  }
   if (!data) return respond(409, { error: "This review is no longer pending. Refresh the queue." });
   return respond(200, { review: data });
 });
