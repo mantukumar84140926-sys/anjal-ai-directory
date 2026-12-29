@@ -16,9 +16,9 @@ Baseline branch: `main` (left unchanged)
 
 ## Findings requiring Phase 0 attention
 
-1. Deduplication rules are not identical across data sources. The runtime merge compares automated entries by hostname (ignoring `www.`) and slug, while curated normalization currently compares hostname plus pathname and normalized name. This can allow two curated URLs on the same domain to survive even though an automated entry on that domain would be suppressed.
-2. `scripts/validate-catalog.mjs` collects normalized website URLs but does not currently report duplicate website values. It checks duplicate IDs, slugs and names, and enforces the existing 1,000-name catalog invariant.
-3. The catalog validator extracts fields independently with regular expressions and then aligns them by array index. This is a fragile source parser; changes to catalog formatting or optional fields could make validation inaccurate.
+1. Deduplication rules were not identical across data sources. The curated catalog used hostname plus pathname and normalized name, while the automated merge used hostname only plus slug. This suppressed distinct products hosted on the same platform (for example, multiple products under a vendor domain) and could treat equivalent `www` URLs inconsistently.
+2. The 1,000 curated source entries contain 63 groups with shared normalized hostnames. These are not automatically duplicates: multiple products legitimately share a vendor domain. Review must use normalized hostname plus pathname, slug and normalized name rather than hostname alone.
+3. The previous catalog validator did not report duplicate website values and extracted fields independently before aligning them by array index.
 4. Automated rows are only admitted to the directory when they have a name, slug, official URL and valid HTTPS URL. This is a useful minimum guard, but it does not by itself establish hands-on product testing.
 5. Supabase query errors preserve the generated fallback list and stop loading; a failed query therefore needs to be visible in operational diagnostics rather than mistaken for a fully fresh live catalog.
 
@@ -39,6 +39,14 @@ Baseline branch: `main` (left unchanged)
 - Lint, TypeScript build, catalog validation and production build are run before proposing a merge.
 - Any database cleanup is separately reviewed and backed up before mutation.
 
+## Phase 0 implementation update
+
+- Added shared `normalizeToolName` and `normalizeToolWebsiteIdentity` helpers in `src/data/tools.ts`.
+- Curated and automated catalog entries now deduplicate by normalized name, slug and normalized website identity (hostname plus pathname, ignoring `www.` and trailing slashes).
+- Same-host different-path products remain eligible; domain-only filtering is intentionally avoided.
+- Updated `scripts/validate-catalog.mjs` to report duplicate IDs, slugs, normalized names, invalid/non-HTTPS URLs and shared-domain review warnings while retaining the 1,000 unique-name invariant.
+- GitHub Actions runs for the initial validator change passed. Runs for the latest runtime deduplication commit are queued at the time of this update.
+
 ## Current status
 
-This file records the code audit and the safe Phase 0 scope. No database rows, secrets, production settings or deployment targets have been changed.
+Changes remain isolated to the working branch and draft PR. No database rows, secrets, production settings or production deployment targets have been changed.
