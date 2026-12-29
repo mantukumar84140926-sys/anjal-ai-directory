@@ -121,8 +121,6 @@ export function explainToolMatch(query: string, tool: Tool): string[] {
   const reasons: string[] = [];
   const name = normalize(tool.name);
   const categories = tool.categories.map(normalize);
-  const tags = tool.tags.map(normalize);
-  const features = tool.features.map(normalize);
   const description = normalize(tool.description);
   if (name.includes(q)) reasons.push("Tool name matches your search");
   const categoryMatches = tool.categories.filter(category => words.some(word => normalize(category).includes(word)));
