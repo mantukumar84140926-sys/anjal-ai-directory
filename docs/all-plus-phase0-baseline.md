@@ -22,7 +22,7 @@ Baseline branch: `main` (left unchanged)
 4. The live Supabase `ai_tool_discoveries` table has a unique constraint on `normalized_domain`, and the existing discovery Edge Function upserts with `onConflict: normalized_domain`. This deliberately permits only one discovery per hostname, even when multiple products use distinct paths on that host. Fixing this requires a separately reviewed additive migration and Edge Function change; no live schema change is included in Phase 0.
 5. Read-only snapshot on 2026-12-29: 947 discovery rows — 133 published+verified, 369 needs-review, and 445 discovered+pending. All rows had non-empty slugs and HTTPS official URLs. There are 13 repeated-slug/name groups (15 extra rows beyond the distinct 932 slugs/names); these are different domains in several cases and need product-level review before deciding whether to merge or expose separately.
 6. Discovery run history shows 67 completed, 6 partial and 1 stale `running` row. The stale row began on 2026-12-04 with zero candidates and no finish time; it is left untouched pending a separate cleanup decision. The latest discovery run (2026-12-29) completed and inserted 30 records; the latest verification run (2026-12-28) completed and published 7 tools.
-6. Automated rows are only admitted to the directory when they have a name, slug, official URL and valid HTTPS URL. This is a useful minimum guard, but it does not by itself establish hands-on product testing.
+7. Automated rows are only admitted to the directory when they have a name, slug, official URL and valid HTTPS URL. This is a useful minimum guard, but it does not by itself establish hands-on product testing.
 8. Supabase query errors preserve the generated fallback list and stop loading; a failed query therefore needs to be visible in operational diagnostics rather than mistaken for a fully fresh live catalog.
 
 ## Phase 0 implementation boundaries
@@ -39,7 +39,7 @@ Baseline branch: `main` (left unchanged)
 - Catalog validation reports duplicate IDs, slugs, normalized names and normalized website identities with affected records; shared hostnames are warnings, not automatic duplicates.
 - Existing 1,000-entry invariant is retained unless a separate audited decision changes it.
 - Existing routes and tool profiles remain intact.
-- Lint, TypeScript build, catalog validation and production build are run before proposing a merge.
+- TypeScript build and catalog validation must pass before proposing a merge; lint is a separate outstanding check because the current CI workflows do not run it.
 - Any database cleanup is separately reviewed and backed up before mutation.
 
 ## Phase 0 implementation update
@@ -48,8 +48,8 @@ Baseline branch: `main` (left unchanged)
 - Curated and automated catalog entries now deduplicate by normalized name, slug and normalized website identity (hostname plus pathname, ignoring `www.` and trailing slashes).
 - Same-host different-path products remain eligible; domain-only filtering is intentionally avoided.
 - Updated `scripts/validate-catalog.mjs` to report duplicate IDs, slugs, normalized names, normalized website identities, invalid/non-HTTPS URLs and shared-domain review warnings while retaining the 1,000 unique-name invariant.
-- The first runtime build exposed one TypeScript `noUnusedLocals` error; the obsolete declaration was removed. Both Catalog Validation and Build Anjal AI then passed on commit `26f5e945`. The validator now also checks duplicate normalized website identities; CI for this latest validator enhancement is pending.
+- The first runtime build exposed one TypeScript `noUnusedLocals` error; the obsolete declaration was removed. Both Catalog Validation and Build Anjal AI passed on commit `26f5e945`. The later duplicate-website-identity check initially treated partner redirects as hard failures; these are now warnings for manual review.
 
 ## Current status
 
-Changes remain isolated to the working branch and draft PR. No database rows, secrets, production settings or production deployment targets have been changed. The TypeScript build fix is confirmed by passing CI. The latest duplicate-URL validator enhancement is awaiting its own CI run.
+Changes remain isolated to the working branch and draft PR. On commit `203a31f`, both GitHub Actions workflows passed: Catalog Validation and Build Anjal AI (including `npm run validate:catalog` and `npm run build`). Vercel reported the branch preview as Ready. ESLint has not yet been run by CI. No database rows, secrets, production settings or production deployment targets have been changed. The draft PR remains unmerged.
