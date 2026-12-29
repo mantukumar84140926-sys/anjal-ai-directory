@@ -6,6 +6,7 @@ on:
     paths:
       - "docs/database/**"
       - "supabase/migrations/**"
+      - "supabase/proposals/**"
       - "tests/sql/**"
       - ".github/workflows/sql-migration-smoke.yml"
   push:
