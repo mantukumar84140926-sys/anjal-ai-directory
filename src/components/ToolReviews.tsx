@@ -48,10 +48,15 @@ export function ToolReviews({toolSlug}:{toolSlug:string}) {
     event.preventDefault();
     if(!supabase||!session)return;
     setBusy(true);setStatus("");
-    const {error}=await supabase.from("tool_reviews").insert({user_id:session.user.id,tool_slug:toolSlug,display_name:name.trim(),rating,review_text:body.trim(),status:"pending"});
-    if(error){setStatus(error.code==="23505"?"You have already submitted a review for this tool.":"Review could not be submitted. Please try again.");}
-    else{setStatus("Thanks! Your review is pending moderation and will appear after approval.");setBody("");await load();}
-    setBusy(false);
+    try{
+      const {error}=await supabase.from("tool_reviews").insert({user_id:session.user.id,tool_slug:toolSlug,display_name:name.trim(),rating,review_text:body.trim(),status:"pending"});
+      if(error){setStatus(error.code==="23505"?"You have already submitted a review for this tool.":"Review could not be submitted. Please try again.");}
+      else{setStatus("Thanks! Your review is pending moderation and will appear after approval.");setBody("");await load();}
+    }catch{
+      setStatus("Review could not be submitted because the connection failed. Please try again.");
+    }finally{
+      setBusy(false);
+    }
   }
 
   return <section className="mt-10 border-t border-line pt-8 dark:border-line-dark"><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="flex items-center gap-2 text-xl font-semibold"><MessageSquareText className="h-5 w-5 text-teal"/> Community reviews</h2><p className="mt-1 text-sm text-slate">Only moderated, approved reviews appear publicly.</p></div><div className="text-right"><p className="text-2xl font-semibold tabular-nums">{publicReviews.length?average.toFixed(1):"—"}<span className="text-xs text-slate"> / 5</span></p><p className="text-xs text-slate">{publicReviews.length} approved reviews</p></div></div>
