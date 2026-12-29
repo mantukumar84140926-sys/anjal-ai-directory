@@ -17,8 +17,8 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "GET" && req.method !== "POST") return respond(405, { error: "Method not allowed." });
 
   const authorization = req.headers.get("Authorization") || "";
-  const token = authorization.replace(/^Bearer\\s+/i, "");
-  if (!token || token === authorization) return respond(401, { error: "Sign in is required." });
+  const token = authorization.toLowerCase().startsWith("bearer ") ? authorization.slice(7).trim() : "";
+  if (!token) return respond(401, { error: "Sign in is required." });
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
