@@ -35,8 +35,7 @@ create policy tool_reviews_delete_own_pending on public.tool_reviews
   for delete to authenticated
   using ((select auth.uid()) = user_id and status = 'pending');
 revoke all on public.tool_reviews from anon, authenticated;
-grant select (id, user_id, tool_slug, display_name, rating, review_text, status, created_at, updated_at) on public.tool_reviews to authenticated;
-grant select (id, tool_slug, display_name, rating, review_text, status, created_at, updated_at) on public.tool_reviews to anon;
+grant select (id, tool_slug, display_name, rating, review_text, status, created_at, updated_at) on public.tool_reviews to anon, authenticated;
 grant insert (user_id, tool_slug, display_name, rating, review_text, status) on public.tool_reviews to authenticated;
 grant update (display_name, rating, review_text, updated_at) on public.tool_reviews to authenticated;
 grant delete on public.tool_reviews to authenticated;

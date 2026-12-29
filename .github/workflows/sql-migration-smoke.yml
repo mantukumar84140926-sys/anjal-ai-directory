@@ -53,3 +53,5 @@ jobs:
         run: bash tests/sql/run-ai-tool-discoveries-migration.sh
       - name: Verify internal SEO table grants proposal on disposable PostgreSQL
         run: bash tests/sql/run-seo-private-table-grants.sh
+      - name: Verify reviews and personalization RLS proposal on disposable PostgreSQL
+        run: bash tests/sql/run-user-reviews-personalization.sh
