@@ -108,7 +108,7 @@ const replaceRootContent = (html, body) => {
   const rootStart = html.indexOf('<div id="root">');
   if (rootStart < 0) throw new Error("React root element was not found.");
   const contentStart = rootStart + '<div id="root">'.length;
-  const divTags = /<\\/?div\\b[^>]*>/gi;
+  const divTags = /<\/?div\b[^>]*>/gi;
   divTags.lastIndex = contentStart;
   let depth = 1;
   let match;
