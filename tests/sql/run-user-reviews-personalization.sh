@@ -37,7 +37,7 @@ begin
   if has_table_privilege('anon','public.tool_reviews','INSERT') then raise exception 'anon must not insert reviews'; end if;
   if has_column_privilege('anon','public.tool_reviews','user_id','SELECT') then raise exception 'anon must not read reviewer user IDs'; end if;
   if not has_column_privilege('anon','public.tool_reviews','review_text','SELECT') then raise exception 'anon must read approved review content'; end if;
-  if not has_column_privilege('authenticated','public.tool_reviews','user_id','SELECT') then raise exception 'authenticated must read own review identity for RLS-scoped lookup'; end if;
+  if has_column_privilege('authenticated','public.tool_reviews','user_id','SELECT') then raise exception 'authenticated must not read reviewer user IDs'; end if;
   if has_table_privilege('anon','public.tool_favorites','SELECT') then raise exception 'anon must not read favorites'; end if;
 end
 $$;
