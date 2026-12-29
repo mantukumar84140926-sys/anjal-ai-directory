@@ -10,7 +10,7 @@ export default function Alternatives() {
   const { tools, loading } = useDirectoryTools();
   const { slug } = useParams();
   const source = tools.find(tool => tool.slug === slug);
-  const matches = useMemo(() => source ? findAlternatives(source, tools, 12) : [], [source, tools]);
+  const matches = useMemo(() => source ? findAlternatives(source, tools, 24) : [], [source, tools]);
 
   if (!source && loading) return <main id="main-content" className="mx-auto max-w-6xl px-4 py-20 text-slate">Loading alternatives…</main>;
   if (!source) return <main id="main-content" className="mx-auto max-w-6xl px-4 py-20"><SEO title="AI alternatives not found | Anjal AI" description="The requested AI tool was not found." noindex/><h1 className="text-3xl font-semibold">Tool not found</h1><Link to="/finder" className="mt-4 inline-flex text-teal">Browse AI tools</Link></main>;
