@@ -45,8 +45,8 @@ Baseline branch: `main` (left unchanged)
 - Curated and automated catalog entries now deduplicate by normalized name, slug and normalized website identity (hostname plus pathname, ignoring `www.` and trailing slashes).
 - Same-host different-path products remain eligible; domain-only filtering is intentionally avoided.
 - Updated `scripts/validate-catalog.mjs` to report duplicate IDs, slugs, normalized names, invalid/non-HTTPS URLs and shared-domain review warnings while retaining the 1,000 unique-name invariant.
-- GitHub Actions runs for the initial validator change passed. Runs for the latest runtime deduplication commit are queued at the time of this update.
+- Catalog validation passed on the runtime deduplication commits. The build then exposed one TypeScript `noUnusedLocals` error (an obsolete local normalizer left behind after the shared helper was introduced); that unused declaration has been removed in a follow-up commit. The follow-up CI run is pending.
 
 ## Current status
 
-Changes remain isolated to the working branch and draft PR. No database rows, secrets, production settings or production deployment targets have been changed.
+Changes remain isolated to the working branch and draft PR. No database rows, secrets, production settings or production deployment targets have been changed. The latest TypeScript build failure has a targeted source fix committed; CI confirmation is still pending.
