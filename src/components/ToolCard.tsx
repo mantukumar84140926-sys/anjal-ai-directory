@@ -1,4 +1,4 @@
-import { ExternalLink, ArrowUpRight, Star } from "lucide-react";
+import { ExternalLink, ArrowUpRight, Star, GitCompareArrows } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Tool } from "@/types/tool";
 import { ToolLogo } from "./ToolLogo";
@@ -18,6 +18,6 @@ export function ToolCard({ tool }: { tool: Tool }) {
       <span className="rounded-full bg-line/70 px-2 py-1 text-[11px] dark:bg-white/10">{tool.pricingType === "Unknown" ? "Pricing not verified" : tool.pricingType}</span>
       {tool.rating ? <span className="ml-auto flex items-center gap-1 text-[11px] text-slate"><Star className="h-3 w-3 fill-current" />{tool.rating.toFixed(1)}</span> : <span className="ml-auto text-[11px] text-slate">Official link</span>}
     </div>
-    <Link to={`/tool/${tool.slug}`} className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-teal">View details <ArrowUpRight className="h-3.5 w-3.5" /></Link>
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><Link to={`/tool/${tool.slug}`} className="inline-flex items-center gap-1 text-sm font-medium text-teal">View details <ArrowUpRight className="h-3.5 w-3.5" /></Link><Link to={`/compare?tools=${encodeURIComponent(tool.slug)}`} className="inline-flex items-center gap-1 text-xs font-semibold text-slate hover:text-teal"><GitCompareArrows className="h-3.5 w-3.5"/> Compare</Link></div>
   </article>;
 }

@@ -84,3 +84,13 @@ Baseline branch: `main` (left unchanged)
 - Explains the boundary of the evidence score: it is not a security audit, malware scan, uptime guarantee, pricing verification or hands-on product test.
 - Added evidence metadata mapping to the existing directory hook and navigation entry points.
 - This is the transparency/dashboard slice of AI Tool Doctor. On-demand URL diagnosis and deeper security checks remain out of scope until a safe public checking endpoint and abuse controls are implemented.
+
+
+## All-Plus feature 2 — Smart AI Comparison Engine (v1)
+
+- Added a public `/compare` route and navigation/footer entry.
+- Users can compare up to three directory tools, add/remove selections, and share the selection through the URL query string.
+- Comparison uses existing directory fields only: category, description, pricing status, platforms, listed capabilities, tags, user rating, recorded verification evidence, evidence check date, and evidence completeness score where present.
+- Missing pricing, features, ratings or evidence are explicitly marked as not verified/not recorded; no synthetic score or winner recommendation is fabricated.
+- Added compare entry points to tool cards and tool detail pages. No new database schema or duplicate ranking engine was introduced.
+- Current v1 is a transparent metadata comparison. Feature parity, live pricing synchronization, weighted recommendations and AI-generated verdicts remain future work after reliable structured data coverage improves.
