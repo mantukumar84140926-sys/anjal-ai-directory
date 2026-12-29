@@ -140,3 +140,11 @@ Baseline branch: `main` (left unchanged)
 - Added one-review-per-user-per-tool submission UX. Reviews remain pending until moderation; only approved reviews are public.
 - Added `supabase/proposals/user_reviews_personalization.sql` with owner-scoped RLS policies, column-level grants, unique review constraint, favorites and preference tables.
 - The SQL is a proposal only and has not been applied to production. Google OAuth provider and redirect allowlist must be enabled in Supabase; the database migration requires explicit approval before it is generated/applied.
+
+## All-Plus feature 6 — User Reviews & Personalization (v1 readiness)
+
+- Existing implementation includes Google-authenticated one-review-per-user-per-tool submissions, pending moderation, public approved reviews, private saved tools, and category-based recommendations.
+- `supabase/proposals/user_reviews_personalization.sql` creates the three tables with RLS, owner-only favorites/preferences, reviewer identity column restrictions, and moderation-safe review policies. This remains a proposal and is not applied to production.
+- `tests/sql/run-user-reviews-personalization.sh` verifies RLS isolation, one-review uniqueness, pending moderation, and approved public visibility; the SQL workflow runs this test against disposable PostgreSQL.
+- Improved client resilience: preference loading now clears state safely on failure and always ends its loading state; review loading now distinguishes missing migration from temporary service errors and syncs the Google profile display name when the account becomes available.
+- Remaining activation gate: explicit approval to apply the reviews/personalization schema to the live Supabase project. No production schema change was made for this feature.

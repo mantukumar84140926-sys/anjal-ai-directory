@@ -12,18 +12,24 @@ export function usePersonalization() {
 
   useEffect(()=>{
     let active=true;
-    if(!supabase||!userId){setFavorites([]);setPreferredCategories([]);setLoading(false);return;}
+    if(!supabase||!userId){setFavorites([]);setPreferredCategories([]);setAvailable(true);setLoading(false);return;}
     setLoading(true);
     Promise.all([
       supabase.from("tool_favorites").select("tool_slug").eq("user_id",userId),
       supabase.from("user_preferences").select("preferred_categories").eq("user_id",userId).maybeSingle(),
     ]).then(([favoriteResult,preferenceResult])=>{
       if(!active)return;
-      if(favoriteResult.error||preferenceResult.error){setAvailable(false);setLoading(false);return;}
+      if(favoriteResult.error||preferenceResult.error){setAvailable(false);setFavorites([]);setPreferredCategories([]);return;}
       setAvailable(true);
       setFavorites((favoriteResult.data||[]).map(row=>row.tool_slug));
       setPreferredCategories(Array.isArray(preferenceResult.data?.preferred_categories)?preferenceResult.data.preferred_categories:[]);
-      setLoading(false);
+    }).catch(()=>{
+      if(!active)return;
+      setAvailable(false);
+      setFavorites([]);
+      setPreferredCategories([]);
+    }).finally(()=>{
+      if(active)setLoading(false);
     });
     return ()=>{active=false;};
   },[userId]);
