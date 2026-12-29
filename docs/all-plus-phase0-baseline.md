@@ -50,10 +50,13 @@ Baseline branch: `main` (left unchanged)
 - Updated `scripts/validate-catalog.mjs` to report duplicate IDs, slugs, normalized names, normalized website identities, invalid/non-HTTPS URLs and shared-domain review warnings while retaining the 1,000 unique-name invariant.
 - The first runtime build exposed one TypeScript `noUnusedLocals` error; the obsolete declaration was removed. Both Catalog Validation and Build Anjal AI passed on commit `26f5e945`. The later duplicate-website-identity check initially treated partner redirects as hard failures; these are now warnings for manual review.
 
-## Current status
+## Current validation status
 
-Changes remain isolated to the working branch and draft PR. On commit `203a31f`, both GitHub Actions workflows passed: Catalog Validation and Build Anjal AI (including `npm run validate:catalog` and `npm run build`). ESLint was subsequently added to the Build Anjal AI workflow; its first result is pending on the latest branch commit. No database rows, secrets, production settings or production deployment targets have been changed. The draft PR remains unmerged.
-
+- The working branch is `feature/all-plus-roadmap-phase0`; draft PR #115 targets `main`. The PR is unmerged and the base branch remains unchanged.
+- Latest reviewed branch head: `104af9d45d5db24ba542ab487473d05446e147b5`.
+- On that head, GitHub Actions passed: AI Tool Autopilot Function Check, Catalog Validation, and Build Anjal AI (including `npm run lint` and `npm run build`).
+- Vercel Preview checks reported success. This is a preview check only; no production deployment was requested or performed.
+- No Supabase schema migration was applied, no Edge Function was deployed, and no live rows or secrets were changed.
 
 ## Discovery identity fix — prepared, not deployed
 
@@ -62,4 +65,12 @@ Changes remain isolated to the working branch and draft PR. On commit `203a31f`,
 - Read-only duplicate preflight against the current 947-row table found no collisions under the proposed canonical URL expression, so the unique URL index is currently feasible.
 - Added a proposed additive SQL script under `docs/database/ai-tool-discoveries-product-url-uniqueness.sql`. It backfills the new identity, replaces hostname uniqueness with URL uniqueness, and leaves the old hostname column available for grouping.
 - The SQL is deliberately documented as a proposal rather than a numbered migration because the Supabase CLI migration-generation command is not available through the connected tools in this session. It must be moved into a timestamped migration generated with `supabase migration new`, then tested on a Supabase development branch before any production application.
+- The Supabase development branch estimate was $0.01344/hour. The user declined the paid branch; no branch was created. Continue only with free, read-only or GitHub-side work until a no-cost safe migration test path is available.
 - Edge Function deployment must happen only after the schema migration is applied. No migration was applied, no Edge Function was deployed, and no live rows were changed.
+
+## Read-only Supabase advisor snapshot
+
+- Security advisor reported 14 tables with RLS enabled and no policies. This is restrictive by default, but intended access paths (service-role Edge Functions versus client access) must be checked table-by-table before adding any policy.
+- Security advisor also flagged `pg_net` installed in the `public` schema; defer any extension move until its dependencies are audited.
+- Performance advisor listed five currently unused indexes. Do not remove them based only on this snapshot; confirm workload and query patterns first.
+- These are review findings only. No database changes were made.
