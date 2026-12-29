@@ -94,3 +94,13 @@ Baseline branch: `main` (left unchanged)
 - Missing pricing, features, ratings or evidence are explicitly marked as not verified/not recorded; no synthetic score or winner recommendation is fabricated.
 - Added compare entry points to tool cards and tool detail pages. No new database schema or duplicate ranking engine was introduced.
 - Current v1 is a transparent metadata comparison. Feature parity, live pricing synchronization, weighted recommendations and AI-generated verdicts remain future work after reliable structured data coverage improves.
+
+
+## All-Plus feature 3 — AI Alternatives Finder (v1)
+
+- Added a public `/alternatives/:slug` route for finding alternatives to a selected directory listing.
+- Added a shared matching helper based on overlapping categories, recorded features, tags, non-generic platforms, and known pricing labels.
+- Each candidate shows explicit match reasons; generic Web platform matches are excluded to avoid false relevance.
+- Alternative cards link to the tool profile and directly into the existing comparison engine.
+- Empty results explain when directory metadata is insufficient rather than fabricating recommendations.
+- This is metadata-based relevance, not a hands-on benchmark or claim of feature parity. Accuracy will improve as verified structured product data grows.

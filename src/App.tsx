@@ -13,6 +13,7 @@ const CategoryDetail = lazy(() => import("@/pages/CategoryDetail"));
 const ToolDetail = lazy(() => import("@/pages/ToolDetail"));
 const ToolDoctor = lazy(() => import("@/pages/ToolDoctor"));
 const ToolCompare = lazy(() => import("@/pages/ToolCompare"));
+const Alternatives = lazy(() => import("@/pages/Alternatives"));
 const Submit = lazy(() => import("@/pages/Submit"));
 const Claim = lazy(() => import("@/pages/Claim"));
 const Go = lazy(() => import("@/pages/Go"));
@@ -64,5 +65,5 @@ function Home(){
     </div>
   </main>;
 }
-function App(){return <Shell><Suspense fallback={<main id="main-content" className="mx-auto min-h-[50vh] max-w-7xl px-4 py-16 text-center text-sm text-slate" aria-live="polite">Loading page…</main>}><Routes><Route path="/" element={<Home/>}/><Route path="/finder" element={<Finder/>}/><Route path="/doctor" element={<ToolDoctor/>}/><Route path="/compare" element={<ToolCompare/>}/><Route path="/prompts" element={<PromptLibrary/>}/><Route path="/prompt/:slug" element={<PromptDetail/>}/><Route path="/category/:category" element={<CategoryDetail/>}/><Route path="/tool/:slug" element={<ToolDetail/>}/><Route path="/go/:slug" element={<Go/>}/><Route path="/submit" element={<Submit/>}/><Route path="/claim/:slug" element={<Claim/>}/><Route path="/privacy" element={<Privacy/>}/><Route path="/terms" element={<Terms/>}/><Route path="*" element={<Home/>}/></Routes></Suspense></Shell>};
+function App(){return <Shell><Suspense fallback={<main id="main-content" className="mx-auto min-h-[50vh] max-w-7xl px-4 py-16 text-center text-sm text-slate" aria-live="polite">Loading page…</main>}><Routes><Route path="/" element={<Home/>}/><Route path="/finder" element={<Finder/>}/><Route path="/doctor" element={<ToolDoctor/>}/><Route path="/compare" element={<ToolCompare/>}/><Route path="/alternatives/:slug" element={<Alternatives/>}/><Route path="/prompts" element={<PromptLibrary/>}/><Route path="/prompt/:slug" element={<PromptDetail/>}/><Route path="/category/:category" element={<CategoryDetail/>}/><Route path="/tool/:slug" element={<ToolDetail/>}/><Route path="/go/:slug" element={<Go/>}/><Route path="/submit" element={<Submit/>}/><Route path="/claim/:slug" element={<Claim/>}/><Route path="/privacy" element={<Privacy/>}/><Route path="/terms" element={<Terms/>}/><Route path="*" element={<Home/>}/></Routes></Suspense></Shell>};
 export default App;
