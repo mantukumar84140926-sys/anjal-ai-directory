@@ -74,3 +74,13 @@ Baseline branch: `main` (left unchanged)
 - Security advisor also flagged `pg_net` installed in the `public` schema; defer any extension move until its dependencies are audited.
 - Performance advisor listed five currently unused indexes. Do not remove them based only on this snapshot; confirm workload and query patterns first.
 - These are review findings only. No database changes were made.
+
+
+## All-Plus feature 1 — AI Tool Doctor (first implementation slice)
+
+- Added a public `/doctor` transparency page that reuses the existing verified discovery pipeline and public directory data; no second verification engine or database table was created.
+- Exposes recorded homepage evidence, evidence-check timestamp, extracted capabilities, and automated publication decision for published discovery records.
+- Clearly distinguishes records with automated evidence from curated listings that are link-only; link-only entries are not presented as verified.
+- Explains the boundary of the evidence score: it is not a security audit, malware scan, uptime guarantee, pricing verification or hands-on product test.
+- Added evidence metadata mapping to the existing directory hook and navigation entry points.
+- This is the transparency/dashboard slice of AI Tool Doctor. On-demand URL diagnosis and deeper security checks remain out of scope until a safe public checking endpoint and abuse controls are implemented.

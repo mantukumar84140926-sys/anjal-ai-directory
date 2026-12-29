@@ -21,6 +21,19 @@ export interface Tool {
   dataSourceNote?: string;
   verificationScope?: string;
   lastVerified?: string;
+  verificationEvidence?: {
+    checkedAt?: string;
+    homepageReachable?: boolean;
+    homepageTitle?: string;
+    homepageDescription?: string;
+    verifiedFeatures?: string[];
+    githubReadmeChecked?: boolean;
+    githubReadmeUrl?: string | null;
+    aiRelevance?: boolean;
+    sourceEvidencePresent?: boolean;
+    qualityScore?: number;
+    publishedAutomatically?: boolean;
+  };
   seoTitle?: string;
   seoDescription?: string;
 }

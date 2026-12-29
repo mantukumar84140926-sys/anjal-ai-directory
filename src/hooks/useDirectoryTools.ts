@@ -17,6 +17,8 @@ type PublishedRow = {
   pricing_status: string | null;
   verified_at: string | null;
   source_url: string | null;
+  source_evidence?: unknown;
+  quality_score?: number | null;
 };
 
 const categoryAliases: Record<string, string> = {
@@ -60,6 +62,22 @@ function toTool(row: PublishedRow): Tool | null {
     isNew: true,
     verificationStatus: "Automated checks passed",
     sourceUrl: row.source_url || undefined,
+    verificationEvidence: (() => {
+      const evidence = row.source_evidence && typeof row.source_evidence === "object" ? row.source_evidence as Record<string, unknown> : {};
+      const automated = evidence.automated_verification && typeof evidence.automated_verification === "object" ? evidence.automated_verification as Record<string, unknown> : {};
+      const stringValue = (value: unknown) => typeof value === "string" ? value : undefined;
+      const booleanValue = (value: unknown) => typeof value === "boolean" ? value : undefined;
+      const featureList = Array.isArray(automated.verified_features) ? automated.verified_features.filter((value): value is string => typeof value === "string") : [];
+      const score = typeof row.quality_score === "number" ? row.quality_score : typeof automated.quality_score === "number" ? automated.quality_score : undefined;
+      return {
+        checkedAt: stringValue(automated.checked_at), homepageReachable: booleanValue(automated.homepage_reachable),
+        homepageTitle: stringValue(automated.homepage_title), homepageDescription: stringValue(automated.homepage_description),
+        verifiedFeatures: featureList, githubReadmeChecked: booleanValue(automated.github_readme_checked),
+        githubReadmeUrl: stringValue(automated.github_readme_url) || null, aiRelevance: booleanValue(automated.ai_relevance),
+        sourceEvidencePresent: booleanValue(automated.source_evidence_present), qualityScore: score,
+        publishedAutomatically: booleanValue(automated.published_automatically),
+      };
+    })(),
     dataSource: "Anjal AI automated discovery",
     verificationScope: "Homepage availability, product metadata and source evidence checked automatically.",
     lastVerified: row.verified_at || undefined,
@@ -81,7 +99,7 @@ export function useDirectoryTools() {
     if (!supabase) { setLoading(false); return; }
     supabase
       .from("ai_tool_discoveries")
-      .select("id,name,slug,official_url,category,short_description,seo_title,seo_description,features,pricing_status,verified_at,source_url")
+      .select("id,name,slug,official_url,category,short_description,seo_title,seo_description,features,pricing_status,verified_at,source_url,source_evidence,quality_score")
       .eq("publication_status", "published")
       .eq("verification_status", "verified")
       .order("published_at", { ascending: false })
