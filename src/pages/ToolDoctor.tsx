@@ -16,6 +16,7 @@ export default function ToolDoctor() {
   const { tools, loading } = useDirectoryTools();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [visibleCount, setVisibleCount] = useState(100);
   const evidenceChecked = useMemo(() => tools.filter(tool => Boolean(tool.verificationEvidence?.checkedAt)), [tools]);
   const linkOnly = tools.length - evidenceChecked.length;
   const visible = useMemo(() => tools.filter(tool => {
@@ -43,15 +44,15 @@ export default function ToolDoctor() {
     </section>
     <section className="mt-8 rounded-2xl border border-line bg-white p-4 dark:border-line-dark dark:bg-surface-dark">
       <div className="flex flex-col gap-3 sm:flex-row">
-        <label className="flex flex-1 items-center gap-2 rounded-xl border border-line px-3 dark:border-line-dark"><Search className="h-4 w-4 text-slate"/><input aria-label="Search tool listings" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search tools by name or category" className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none"/></label>
+        <label className="flex flex-1 items-center gap-2 rounded-xl border border-line px-3 dark:border-line-dark"><Search className="h-4 w-4 text-slate"/><input aria-label="Search tool listings" value={query} onChange={event => { setQuery(event.target.value); setVisibleCount(100); }} placeholder="Search tools by name or category" className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none"/></label>
         <div className="flex flex-wrap gap-2">
-          {([{id:"all",label:"All tools"},{id:"evidence",label:"Evidence checked"},{id:"link-only",label:"Link-only"}] as const).map(item=><button key={item.id} type="button" onClick={()=>setFilter(item.id)} className={"rounded-xl px-4 py-2.5 text-sm font-semibold transition " + (filter===item.id ? "bg-teal text-white" : "border border-line text-slate hover:border-teal dark:border-line-dark")}>{item.label}</button>)}
+          {([{id:"all",label:"All tools"},{id:"evidence",label:"Evidence checked"},{id:"link-only",label:"Link-only"}] as const).map(item=><button key={item.id} type="button" onClick={()=>{ setFilter(item.id); setVisibleCount(100); }} className={"rounded-xl px-4 py-2.5 text-sm font-semibold transition " + (filter===item.id ? "bg-teal text-white" : "border border-line text-slate hover:border-teal dark:border-line-dark")}>{item.label}</button>)}
         </div>
       </div>
       <p className="mt-3 text-xs text-slate">{loading ? "Refreshing verified directory data…" : visible.length.toLocaleString() + " listings shown"}</p>
     </section>
     <section className="mt-5 grid gap-4 md:grid-cols-2">
-      {visible.slice(0, 100).map(tool => {
+      {visible.slice(0, visibleCount).map(tool => {
         const evidence = tool.verificationEvidence;
         const date = checkedDate(evidence?.checkedAt);
         const hasEvidence = Boolean(date);
@@ -75,7 +76,7 @@ export default function ToolDoctor() {
       })}
     </section>
     {visible.length===0 && <div className="mt-8 rounded-2xl border border-dashed border-line p-10 text-center text-sm text-slate dark:border-line-dark">No matching tools. Try another search or filter.</div>}
-    {visible.length>100 && <p className="mt-6 text-center text-xs text-slate">Showing the first 100 matching listings. Refine your search to narrow the results.</p>}
+    {visible.length>visibleCount && <div className="mt-6 text-center"><p className="mb-3 text-xs text-slate">Showing {visibleCount} of {visible.length} matching listings.</p><button type="button" onClick={()=>setVisibleCount(count=>count+100)} className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-teal hover:border-teal dark:border-line-dark">Show 100 more</button></div>}
     <aside className="mt-10 rounded-2xl border border-line bg-line/30 p-5 text-sm leading-6 text-slate dark:border-line-dark dark:bg-white/5"><strong className="text-ink dark:text-white">What this check means:</strong> An evidence check records whether the official homepage returned usable metadata and whether capability evidence could be extracted from the official page or a linked GitHub README. It is not a security audit, malware scan, uptime guarantee, pricing verification, or hands-on product test. A score here measures evidence completeness for directory review—not overall product quality.</aside>
   </main>;
 }
