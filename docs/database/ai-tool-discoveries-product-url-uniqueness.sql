@@ -5,18 +5,30 @@
 alter table public.ai_tool_discoveries
   add column if not exists normalized_url text;
 
-update public.ai_tool_discoveries
+-- Keep the SQL backfill aligned with normalizeOfficialUrl() in the discovery
+-- Edge Function: HTTPS scheme, lowercase hostname, remove www/query/fragment,
+-- preserve product path, and remove trailing path slashes.
+with source_urls as (
+  select
+    id,
+    split_part(split_part(official_url, '?', 1), '#', 1) as clean_url
+  from public.ai_tool_discoveries
+)
+update public.ai_tool_discoveries as discoveries
 set normalized_url = regexp_replace(
-  regexp_replace(
-    split_part(split_part(official_url, '?', 1), '#', 1),
-    '^https://www[.]',
-    'https://',
+  'https://' ||
+  lower(regexp_replace(
+    split_part(split_part(source_urls.clean_url, '://', 2), '/', 1),
+    '^www[.]',
+    '',
     'i'
-  ),
+  )) ||
+  coalesce(substring(source_urls.clean_url from '^https://[^/]+(.*)$'), ''),
   '/+$',
   ''
 )
-where normalized_url is null;
+from source_urls
+where discoveries.id = source_urls.id;
 
 alter table public.ai_tool_discoveries
   alter column normalized_url set not null;
