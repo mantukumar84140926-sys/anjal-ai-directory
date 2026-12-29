@@ -65,13 +65,13 @@ function safeUrl(raw: string): URL | null {
 // This allows multiple products on one platform while collapsing www/trailing-slash variants.
 function normalizeOfficialUrl(url: URL): string {
   const normalized = new URL(url.toString());
-  normalized.hostname = normalized.hostname.toLowerCase().replace(/^www\\./, "");
+  normalized.hostname = normalized.hostname.toLowerCase().replace(/^www\./, "");
   normalized.search = "";
   normalized.hash = "";
   if (normalized.pathname.length > 1) {
-    normalized.pathname = normalized.pathname.replace(/\\/+$/, "");
+    normalized.pathname = normalized.pathname.replace(/\/+$/, "");
   }
-  return normalized.toString().replace(/\\/$/, normalized.pathname === "/" ? "" : "/");
+  return normalized.toString().replace(/\/$/, normalized.pathname === "/" ? "" : "/");
 }
 
 
