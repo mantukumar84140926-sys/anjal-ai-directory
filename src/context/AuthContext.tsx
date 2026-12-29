@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 type AuthValue = {
   session: Session | null;
   loading: boolean;
-  signInWithGoogle: () => Promise<void>;
+  signInWithGoogle: (redirectTo?: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
 const AuthContext = createContext<AuthValue | null>(null);
@@ -33,9 +33,12 @@ export function AuthProvider({children}:{children:ReactNode}) {
   },[]);
   const value=useMemo<AuthValue>(()=>({
     session,loading,
-    signInWithGoogle:async()=>{
+    signInWithGoogle:async(redirectTo)=>{
       if(!supabase) throw new Error("Supabase Auth is not configured for this site.");
-      const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+"/account"}});
+      const safeRedirect = redirectTo && new URL(redirectTo, window.location.origin).origin === window.location.origin
+        ? new URL(redirectTo, window.location.origin).toString()
+        : window.location.origin + "/account";
+      const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:safeRedirect}});
       if(error) throw error;
     },
     signOut:async()=>{
