@@ -3,7 +3,6 @@ import { ArrowUpRight, Search, ShieldAlert, ShieldCheck, Scale } from "lucide-re
 import { Link, useSearchParams } from "react-router-dom";
 import { useDirectoryTools } from "@/hooks/useDirectoryTools";
 import { SEO } from "@/components/SEO";
-import type { Tool } from "@/types/tool";
 
 const rubric = [
   {key:"httpsUrl",label:"Official HTTPS URL",weight:20,detail:"The listing uses a secure HTTPS official URL."},
@@ -13,11 +12,6 @@ const rubric = [
   {key:"productIdentityMatch",label:"Product identity match",weight:10,detail:"The product name matches evidence from its official page or identity URL."},
   {key:"sourceEvidencePresent",label:"Discovery source evidence",weight:10,detail:"The discovery record includes HTTPS source item and feed URLs."},
 ] as const;
-type RubricKey = typeof rubric[number]["key"];
-function earned(tool: Tool, key: RubricKey) {
-  return tool.verificationEvidence?.scoreBreakdown?.[key] ? rubric.find(item=>item.key===key)?.weight || 0 : 0;
-}
-
 export default function TrustScore() {
   const { tools, loading } = useDirectoryTools();
   const [params] = useSearchParams();
