@@ -26,8 +26,8 @@ for (const file of files) {
 const normalizeName = (value) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const normalizeDomain = (value) => {
   try {
-    return new URL(value).hostname.replace(/^www\\./i, "").toLowerCase();
     return new URL(value).hostname.replace(/^www\./i, "").toLowerCase();
+  } catch {
     return "";
   }
 };
