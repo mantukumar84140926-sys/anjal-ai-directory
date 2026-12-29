@@ -84,7 +84,12 @@ for (const entry of entries) {
   }
 
   const websiteIdentity = normalizeWebsiteIdentity(entry.website);
-  recordDuplicate(seen.website, websiteIdentity, entry, "normalized website identity");
+  if (seen.website.has(websiteIdentity)) {
+    const first = seen.website.get(websiteIdentity);
+    warnings.push(`shared normalized website identity ${websiteIdentity}: ${first.name} [${first.file}] / ${entry.name} [${entry.file}] — review manually; not automatically treated as a duplicate`);
+  } else {
+    seen.website.set(websiteIdentity, entry);
+  }
 
   const domain = normalizeDomain(entry.website);
   if (domains.has(domain)) {
