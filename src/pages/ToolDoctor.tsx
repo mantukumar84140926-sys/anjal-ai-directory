@@ -17,12 +17,12 @@ export default function ToolDoctor() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [visibleCount, setVisibleCount] = useState(100);
-  const evidenceChecked = useMemo(() => tools.filter(tool => Boolean(tool.verificationEvidence?.checkedAt)), [tools]);
+  const evidenceChecked = useMemo(() => tools.filter(tool => Boolean(checkedDate(tool.verificationEvidence?.checkedAt))), [tools]);
   const linkOnly = tools.length - evidenceChecked.length;
   const visible = useMemo(() => tools.filter(tool => {
-    const hasEvidence = Boolean(tool.verificationEvidence?.checkedAt);
+    const hasEvidence = Boolean(checkedDate(tool.verificationEvidence?.checkedAt));
     const matchesFilter = filter === "all" || (filter === "evidence" ? hasEvidence : !hasEvidence);
-    const matchesQuery = !query.trim() || [tool.name, tool.description, ...tool.categories].join(" ").toLowerCase().includes(query.trim().toLowerCase());
+    const matchesQuery = !query.trim() || [tool.name, tool.description, ...tool.categories, ...tool.features, ...tool.tags].join(" ").toLowerCase().includes(query.trim().toLowerCase());
     return matchesFilter && matchesQuery;
   }).sort((a, b) => {
     const aDate = a.verificationEvidence?.checkedAt || "";
