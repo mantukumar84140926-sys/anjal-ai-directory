@@ -13,7 +13,7 @@ const readStringField = (source, field) => {
 
 for (const file of files) {
   const source = fs.readFileSync(path.join(catalogDir, file), "utf8");
-  const objects = source.match(/\\{[^{}]*\\}/g) || [];
+  const objects = source.match(/\{[^{}]*\}/g) || [];
 
   for (const objectSource of objects) {
     const entry = Object.fromEntries(fields.map((field) => [field, readStringField(objectSource, field)]));
@@ -27,7 +27,7 @@ const normalizeName = (value) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ")
 const normalizeDomain = (value) => {
   try {
     return new URL(value).hostname.replace(/^www\\./i, "").toLowerCase();
-  } catch {
+    return new URL(value).hostname.replace(/^www\./i, "").toLowerCase();
     return "";
   }
 };
