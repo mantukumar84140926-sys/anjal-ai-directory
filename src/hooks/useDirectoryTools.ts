@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Tool } from "@/types/tool";
-import { tools as curatedTools } from "@/data/tools";
+import { normalizeToolName, normalizeToolWebsiteIdentity, tools as curatedTools } from "@/data/tools";
 import { supabase } from "@/lib/supabase";
 import generatedAutopilotRows from "@/data/autopilotTools.generated.json";
 
@@ -101,19 +101,24 @@ export function useDirectoryTools() {
 
   const directoryTools = useMemo(() => {
     const slugs = new Set(curatedTools.map(tool => tool.slug));
-    const domains = new Set(curatedTools.map(tool => {
-      try { return new URL(tool.website).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; }
-    }));
+    const names = new Set(curatedTools.map(tool => normalizeToolName(tool.name)));
+    const websites = new Set(curatedTools.map(tool => normalizeToolWebsiteIdentity(tool.website)));
+
     const additions = published.filter(tool => {
-      let domain = "";
-      try { domain = new URL(tool.website).hostname.replace(/^www\./, "").toLowerCase(); } catch { return false; }
-      if (slugs.has(tool.slug) || domains.has(domain)) return false;
-      slugs.add(tool.slug);
-      domains.add(domain);
+      const slug = tool.slug.trim().toLowerCase();
+      const name = normalizeToolName(tool.name);
+      const website = normalizeToolWebsiteIdentity(tool.website);
+      if (!slug || !name || !website || slugs.has(slug) || names.has(name) || websites.has(website)) {
+        return false;
+      }
+      slugs.add(slug);
+      names.add(name);
+      websites.add(website);
       return true;
     });
-    // Supabase returns verified published discoveries newest-first; keep them ahead of the static catalog.
-    // This prevents the first seeded catalog entry (ChatGPT) from permanently occupying the top position.
+
+    // Keep verified discoveries newest-first while deduplicating by the same
+    // normalized product identity used by the curated catalog.
     return [...additions, ...curatedTools];
   }, [published]);
 
