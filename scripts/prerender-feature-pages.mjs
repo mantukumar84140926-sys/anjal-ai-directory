@@ -109,7 +109,7 @@ const renderPage = page => {
   const sections = page.sections.map(([heading, body]) => "<section><h2>" + escapeHtml(heading) + "</h2><p>" + escapeHtml(body) + "</p></section>").join("");
   const body = "<main><nav><a href=\\"/\\">Anjal AI</a> / <strong>" + escapeHtml(page.h1) + "</strong></nav><h1>" + escapeHtml(page.h1) + "</h1><p>" + escapeHtml(page.intro) + "</p>" + sections + "<p><a href=\\"/finder\\">AI Tool Finder</a> · <a href=\\"/compare\\">Compare AI tools</a> · <a href=\\"/doctor\\">AI Tool Doctor</a> · <a href=\\"/radar\\">Daily AI Radar</a> · <a href=\\"/trust\\">Trust &amp; Evidence Score</a></p></main>";
   let html = template;
-  html = html.replace(/<title\\b[^>]*>[\\s\\S]*?<\\/title>/i, "<title>" + escapeHtml(page.title) + "</title>");
+  html = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, "<title>" + escapeHtml(page.title) + "</title>");
   const robots = page.robots || "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1";
   const tags = [
     ["meta", "name", "description", "<meta name=\\"description\\" content=\\"" + escapeHtml(page.description) + "\\">"],
@@ -122,9 +122,9 @@ const renderPage = page => {
     ["meta", "name", "twitter:description", "<meta name=\\"twitter:description\\" content=\\"" + escapeHtml(page.description) + "\\">"]
   ];
   for (const [tag, attr, value, replacement] of tags) html = replaceHeadTag(html, tag, attr, value, replacement);
-  const canonicalTags = html.match(/<link\\b(?=[^>]*\\brel=["']canonical["'])[^>]*>/gi) || [];
-  const descTags = html.match(/<meta\\b(?=[^>]*\\bname=["']description["'])[^>]*>/gi) || [];
-  const robotTags = html.match(/<meta\\b(?=[^>]*\\bname=["']robots["'])[^>]*>/gi) || [];
+  const canonicalTags = html.match(/<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/gi) || [];
+  const descTags = html.match(/<meta\b(?=[^>]*\bname=["']description["'])[^>]*>/gi) || [];
+  const robotTags = html.match(/<meta\b(?=[^>]*\bname=["']robots["'])[^>]*>/gi) || [];
   if (canonicalTags.length !== 1 || !canonicalTags[0].includes("href=\\"" + canonical + "\\"")) throw new Error("Invalid canonical for " + page.route);
   if (descTags.length !== 1 || !descTags[0].includes("content=\\"" + escapeHtml(page.description) + "\\"")) throw new Error("Invalid description for " + page.route);
   if (robotTags.length !== 1 || !robotTags[0].includes("content=\\"" + robots + "\\"")) throw new Error("Invalid robots for " + page.route);
@@ -132,7 +132,7 @@ const renderPage = page => {
   const output = path.join(dist, ...page.route.slice(1).split("/"), "index.html");
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, html);
-  const words = body.replace(/<[^>]+>/g, " ").trim().split(/\\s+/).length;
+  const words = body.replace(/<[^>]+>/g, " ").trim().split(/\s+/).length;
   if (!page.robots && words < 180) throw new Error("Indexable feature page is too thin: " + page.route + " (" + words + " words)");
   console.log("Prerendered " + page.route + " (" + words + " words, " + (page.robots || "indexable") + ")");
 };
