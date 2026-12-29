@@ -104,3 +104,12 @@ Baseline branch: `main` (left unchanged)
 - Alternative cards link to the tool profile and directly into the existing comparison engine.
 - Empty results explain when directory metadata is insufficient rather than fabricating recommendations.
 - This is metadata-based relevance, not a hands-on benchmark or claim of feature parity. Accuracy will improve as verified structured product data grows.
+
+
+## All-Plus feature 4 — Smart AI Finder (enhancement)
+
+- Audited the existing `/finder` route and upgraded it instead of creating a duplicate finder page.
+- Replaced the misleading skill-level heuristic with an evidence filter (Evidence checked / Link-only), since the catalog does not contain reliable user-skill requirements.
+- Expanded budget filters to Free/Freemium, Paid, and Pricing not verified, using only recorded pricing labels.
+- Added explainable match hints based on tool name, category, recorded capabilities, tags or description; no unsupported relevance claims are added.
+- Search query and filters remain shareable in URL parameters.

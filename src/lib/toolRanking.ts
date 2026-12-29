@@ -112,3 +112,28 @@ export function rankTools(query: string, catalog: Tool[]): Tool[] {
     .sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name))
     .map(item => item.tool);
 }
+
+
+export function explainToolMatch(query: string, tool: Tool): string[] {
+  const q = normalize(query);
+  if (!q) return [];
+  const words = tokenize(q);
+  const reasons: string[] = [];
+  const name = normalize(tool.name);
+  const categories = tool.categories.map(normalize);
+  const tags = tool.tags.map(normalize);
+  const features = tool.features.map(normalize);
+  const description = normalize(tool.description);
+  if (name.includes(q)) reasons.push("Tool name matches your search");
+  const categoryMatches = tool.categories.filter(category => words.some(word => normalize(category).includes(word)));
+  if (categoryMatches.length) reasons.push("Category: " + categoryMatches.slice(0, 2).join(", "));
+  const featureMatches = tool.features.filter(feature => words.some(word => normalize(feature).includes(word)));
+  if (featureMatches.length) reasons.push("Capability: " + featureMatches.slice(0, 2).join(", "));
+  const tagMatches = tool.tags.filter(tag => words.some(word => normalize(tag).includes(word)));
+  if (tagMatches.length) reasons.push("Tag: " + tagMatches.slice(0, 2).join(", "));
+  if (!reasons.length && words.some(word => description.includes(word))) reasons.push("Description contains related terms");
+  if (!reasons.length && words.some(word => categories.some(category => (aliases[word] || []).some(alias => category.includes(normalize(alias)))))) {
+    reasons.push("Related use-case category");
+  }
+  return reasons.slice(0, 3);
+}
