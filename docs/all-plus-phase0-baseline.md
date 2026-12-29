@@ -18,9 +18,11 @@ Baseline branch: `main` (left unchanged)
 
 1. Deduplication rules were not identical across data sources. The curated catalog used hostname plus pathname and normalized name, while the automated merge used hostname only plus slug. This suppressed distinct products hosted on the same platform (for example, multiple products under a vendor domain) and could treat equivalent `www` URLs inconsistently.
 2. The 1,000 curated source entries contain 63 groups with shared normalized hostnames. These are not automatically duplicates: multiple products legitimately share a vendor domain. Review must use normalized hostname plus pathname, slug and normalized name rather than hostname alone.
-3. The previous catalog validator did not report duplicate website values and extracted fields independently before aligning them by array index.
-4. Automated rows are only admitted to the directory when they have a name, slug, official URL and valid HTTPS URL. This is a useful minimum guard, but it does not by itself establish hands-on product testing.
-5. Supabase query errors preserve the generated fallback list and stop loading; a failed query therefore needs to be visible in operational diagnostics rather than mistaken for a fully fresh live catalog.
+3. The previous catalog validator did not report duplicate normalized website identities and extracted fields independently before aligning them by array index.
+4. The live Supabase `ai_tool_discoveries` table has a unique constraint on `normalized_domain`, and the existing discovery Edge Function upserts with `onConflict: normalized_domain`. This deliberately permits only one discovery per hostname, even when multiple products use distinct paths on that host. Fixing this requires a separately reviewed additive migration and Edge Function change; no live schema change is included in Phase 0.
+5. Read-only snapshot on 2026-12-29: 947 discovery rows — 133 published+verified, 369 needs-review, and 445 discovered+pending. All rows had non-empty slugs and HTTPS official URLs. There are 13 repeated-slug/name groups (15 extra rows beyond the distinct 932 slugs/names); these are different domains in several cases and need product-level review before deciding whether to merge or expose separately.
+6. Automated rows are only admitted to the directory when they have a name, slug, official URL and valid HTTPS URL. This is a useful minimum guard, but it does not by itself establish hands-on product testing.
+7. Supabase query errors preserve the generated fallback list and stop loading; a failed query therefore needs to be visible in operational diagnostics rather than mistaken for a fully fresh live catalog.
 
 ## Phase 0 implementation boundaries
 
@@ -33,7 +35,7 @@ Baseline branch: `main` (left unchanged)
 ## Acceptance checks
 
 - One documented normalization policy is used consistently for domain identity and duplicate review.
-- Catalog validation reports duplicate IDs, slugs, normalized names, and normalized domains with the affected records.
+- Catalog validation reports duplicate IDs, slugs, normalized names and normalized website identities with affected records; shared hostnames are warnings, not automatic duplicates.
 - Existing 1,000-entry invariant is retained unless a separate audited decision changes it.
 - Existing routes and tool profiles remain intact.
 - Lint, TypeScript build, catalog validation and production build are run before proposing a merge.
@@ -44,9 +46,9 @@ Baseline branch: `main` (left unchanged)
 - Added shared `normalizeToolName` and `normalizeToolWebsiteIdentity` helpers in `src/data/tools.ts`.
 - Curated and automated catalog entries now deduplicate by normalized name, slug and normalized website identity (hostname plus pathname, ignoring `www.` and trailing slashes).
 - Same-host different-path products remain eligible; domain-only filtering is intentionally avoided.
-- Updated `scripts/validate-catalog.mjs` to report duplicate IDs, slugs, normalized names, invalid/non-HTTPS URLs and shared-domain review warnings while retaining the 1,000 unique-name invariant.
-- Catalog validation passed on the runtime deduplication commits. The build then exposed one TypeScript `noUnusedLocals` error (an obsolete local normalizer left behind after the shared helper was introduced); that unused declaration has been removed in a follow-up commit. The follow-up CI run is pending.
+- Updated `scripts/validate-catalog.mjs` to report duplicate IDs, slugs, normalized names, normalized website identities, invalid/non-HTTPS URLs and shared-domain review warnings while retaining the 1,000 unique-name invariant.
+- The first runtime build exposed one TypeScript `noUnusedLocals` error; the obsolete declaration was removed. Both Catalog Validation and Build Anjal AI then passed on commit `26f5e945`. The validator now also checks duplicate normalized website identities; CI for this latest validator enhancement is pending.
 
 ## Current status
 
-Changes remain isolated to the working branch and draft PR. No database rows, secrets, production settings or production deployment targets have been changed. The latest TypeScript build failure has a targeted source fix committed; CI confirmation is still pending.
+Changes remain isolated to the working branch and draft PR. No database rows, secrets, production settings or production deployment targets have been changed. The TypeScript build fix is confirmed by passing CI. The latest duplicate-URL validator enhancement is awaiting its own CI run.
