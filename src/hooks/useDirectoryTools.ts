@@ -76,6 +76,14 @@ function toTool(row: PublishedRow): Tool | null {
         verifiedFeatures: featureList, githubReadmeChecked: booleanValue(automated.github_readme_checked),
         githubReadmeUrl: stringValue(automated.github_readme_url) || null, aiRelevance: booleanValue(automated.ai_relevance),
         sourceEvidencePresent: booleanValue(automated.source_evidence_present), qualityScore: score,
+        scoreBreakdown: {
+          httpsUrl: website.protocol === "https:",
+          homepageReachable: booleanValue(automated.homepage_reachable) === true,
+          descriptionQuality: (stringValue(automated.homepage_description) || "").length >= 80,
+          aiRelevance: booleanValue(automated.ai_relevance) === true,
+          productIdentityMatch: booleanValue(automated.name_match) === true,
+          sourceEvidencePresent: booleanValue(automated.source_evidence_present) === true,
+        },
         publishedAutomatically: booleanValue(automated.published_automatically),
       };
     })(),

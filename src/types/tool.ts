@@ -33,6 +33,14 @@ export interface Tool {
     aiRelevance?: boolean;
     sourceEvidencePresent?: boolean;
     qualityScore?: number;
+    scoreBreakdown?: {
+      httpsUrl: boolean;
+      homepageReachable: boolean;
+      descriptionQuality: boolean;
+      aiRelevance: boolean;
+      productIdentityMatch: boolean;
+      sourceEvidencePresent: boolean;
+    };
     publishedAutomatically?: boolean;
   };
   seoTitle?: string;

@@ -122,3 +122,12 @@ Baseline branch: `main` (left unchanged)
 - Extended the existing directory data mapping to expose `publishedAt`; the existing published discovery query already orders by this timestamp.
 - Shows evidence-check presence alongside each listing and distinguishes directory publication date from vendor product launch date.
 - Undated entries are excluded rather than assigned fabricated dates. The page does not claim guaranteed daily ingestion or new product launches.
+
+
+## All-Plus feature 6 — Trust & Evidence Score (v1)
+
+- Added a public `/trust` methodology and listing page with search and scored/unscored filters.
+- Exposes the actual six-part score used by the existing verifier: HTTPS official URL (20), reachable homepage (25), homepage description length >=80 characters (10), AI relevance signals (25), product identity match (10), and discovery source evidence (10).
+- Maps the recorded verifier booleans into a per-listing breakdown; does not invent a score when evidence is absent.
+- Clearly labels this as evidence completeness, not product quality, user rating, hands-on testing, security/privacy certification or endorsement.
+- Added trust evidence navigation and tool-detail entry point; no duplicate scoring engine or new database table.
