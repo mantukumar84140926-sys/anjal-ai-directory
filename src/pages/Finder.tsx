@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, Search, Sparkles } from "lucide-react";
 import { useDirectoryTools } from "@/hooks/useDirectoryTools";
@@ -19,6 +19,13 @@ export default function Finder() {
   const [budget, setBudget] = useState(params.get("budget") || "Any");
   const [verification, setVerification] = useState(params.get("verification") || "Any");
   const [visibleCount, setVisibleCount] = useState(24);
+  useEffect(() => {
+    setQuery(params.get("q") || "");
+    setUseCase(params.get("use") || "");
+    setBudget(params.get("budget") || "Any");
+    setVerification(params.get("verification") || "Any");
+    setVisibleCount(24);
+  }, [params]);
   const matches = useMemo(() => {
     let list = query.trim() ? rankTools(query, tools) : tools;
     list = list.filter(tool => (!useCase || tool.categories.some(c => matchesUseCase(c, useCase))) && (budget === "Any" || (budget === "Free / Freemium" ? /free|freemium/i.test(tool.pricingType) : budget === "Paid" ? /paid/i.test(tool.pricingType) : tool.pricingType === "Unknown")) && (verification === "Any" || (verification === "Evidence checked" ? Boolean(tool.verificationEvidence?.checkedAt) : !tool.verificationEvidence?.checkedAt)));
