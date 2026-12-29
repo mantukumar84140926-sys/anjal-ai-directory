@@ -113,3 +113,12 @@ Baseline branch: `main` (left unchanged)
 - Expanded budget filters to Free/Freemium, Paid, and Pricing not verified, using only recorded pricing labels.
 - Added explainable match hints based on tool name, category, recorded capabilities, tags or description; no unsupported relevance claims are added.
 - Search query and filters remain shareable in URL parameters.
+
+
+## All-Plus feature 5 — Daily AI Radar (v1)
+
+- Added a public `/radar` route and navigation/footer entry for recent directory additions.
+- Exposes 7-day, 30-day and all-dated-listings views sorted by the actual `published_at` timestamp.
+- Extended the existing directory data mapping to expose `publishedAt`; the existing published discovery query already orders by this timestamp.
+- Shows evidence-check presence alongside each listing and distinguishes directory publication date from vendor product launch date.
+- Undated entries are excluded rather than assigned fabricated dates. The page does not claim guaranteed daily ingestion or new product launches.

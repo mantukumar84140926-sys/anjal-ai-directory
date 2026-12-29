@@ -21,6 +21,7 @@ export interface Tool {
   dataSourceNote?: string;
   verificationScope?: string;
   lastVerified?: string;
+  publishedAt?: string;
   verificationEvidence?: {
     checkedAt?: string;
     homepageReachable?: boolean;
