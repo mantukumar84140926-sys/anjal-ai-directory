@@ -23,11 +23,10 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const adminEmails = (Deno.env.get("ANJAL_ADMIN_EMAILS") || "")
-    .split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
+  // This allowlist is server-side only; never trust a client-provided role or email.
+  const adminEmails = ["mantukumar84140926@gmail.com"];
 
   if (!supabaseUrl || !anonKey || !serviceKey) return respond(503, { error: "Moderation service is not configured." });
-  if (adminEmails.length === 0) return respond(503, { error: "Anjal admin access has not been configured yet." });
 
   const authClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: authData, error: authError } = await authClient.auth.getUser(token);
