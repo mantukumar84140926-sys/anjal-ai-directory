@@ -21,8 +21,9 @@ Baseline branch: `main` (left unchanged)
 3. The previous catalog validator did not report duplicate normalized website identities and extracted fields independently before aligning them by array index.
 4. The live Supabase `ai_tool_discoveries` table has a unique constraint on `normalized_domain`, and the existing discovery Edge Function upserts with `onConflict: normalized_domain`. This deliberately permits only one discovery per hostname, even when multiple products use distinct paths on that host. Fixing this requires a separately reviewed additive migration and Edge Function change; no live schema change is included in Phase 0.
 5. Read-only snapshot on 2026-12-29: 947 discovery rows — 133 published+verified, 369 needs-review, and 445 discovered+pending. All rows had non-empty slugs and HTTPS official URLs. There are 13 repeated-slug/name groups (15 extra rows beyond the distinct 932 slugs/names); these are different domains in several cases and need product-level review before deciding whether to merge or expose separately.
+6. Discovery run history shows 67 completed, 6 partial and 1 stale `running` row. The stale row began on 2026-12-04 with zero candidates and no finish time; it is left untouched pending a separate cleanup decision. The latest discovery run (2026-12-29) completed and inserted 30 records; the latest verification run (2026-12-28) completed and published 7 tools.
 6. Automated rows are only admitted to the directory when they have a name, slug, official URL and valid HTTPS URL. This is a useful minimum guard, but it does not by itself establish hands-on product testing.
-7. Supabase query errors preserve the generated fallback list and stop loading; a failed query therefore needs to be visible in operational diagnostics rather than mistaken for a fully fresh live catalog.
+8. Supabase query errors preserve the generated fallback list and stop loading; a failed query therefore needs to be visible in operational diagnostics rather than mistaken for a fully fresh live catalog.
 
 ## Phase 0 implementation boundaries
 
