@@ -25,7 +25,7 @@ export function ToolReviews({toolSlug}:{toolSlug:string}) {
       if(error){
         const migrationMissing=error.code==="42P01"||error.code==="PGRST205";
         setTableAvailable(false);
-        setLoadMessage(migrationMissing?"Community reviews are waiting for the reviews database migration.":"Reviews could not be loaded right now. Please try again later.");
+        setLoadMessage(migrationMissing?"The reviews table is not available through the database API yet. Check the migration and API exposure settings.":"Reviews could not be loaded right now. Please try again later.");
         return;
       }
       setTableAvailable(true);setLoadMessage("");setReviews((data||[]) as Review[]);
