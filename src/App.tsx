@@ -17,6 +17,7 @@ const Alternatives = lazy(() => import("@/pages/Alternatives"));
 const DailyRadar = lazy(() => import("@/pages/DailyRadar"));
 const TrustScore = lazy(() => import("@/pages/TrustScore"));
 const Account = lazy(() => import("@/pages/Account"));
+const AdminReviews = lazy(() => import("@/pages/AdminReviews"));
 const Submit = lazy(() => import("@/pages/Submit"));
 const Claim = lazy(() => import("@/pages/Claim"));
 const Go = lazy(() => import("@/pages/Go"));
@@ -68,5 +69,5 @@ function Home(){
     </div>
   </main>;
 }
-function App(){return <Shell><Suspense fallback={<main id="main-content" className="mx-auto min-h-[50vh] max-w-7xl px-4 py-16 text-center text-sm text-slate" aria-live="polite">Loading page…</main>}><Routes><Route path="/" element={<Home/>}/><Route path="/finder" element={<Finder/>}/><Route path="/doctor" element={<ToolDoctor/>}/><Route path="/compare" element={<ToolCompare/>}/><Route path="/alternatives/:slug" element={<Alternatives/>}/><Route path="/radar" element={<DailyRadar/>}/><Route path="/trust" element={<TrustScore/>}/><Route path="/account" element={<Account/>}/><Route path="/prompts" element={<PromptLibrary/>}/><Route path="/prompt/:slug" element={<PromptDetail/>}/><Route path="/category/:category" element={<CategoryDetail/>}/><Route path="/tool/:slug" element={<ToolDetail/>}/><Route path="/go/:slug" element={<Go/>}/><Route path="/submit" element={<Submit/>}/><Route path="/claim/:slug" element={<Claim/>}/><Route path="/privacy" element={<Privacy/>}/><Route path="/terms" element={<Terms/>}/><Route path="*" element={<Home/>}/></Routes></Suspense></Shell>};
+function App(){return <Shell><Suspense fallback={<main id="main-content" className="mx-auto min-h-[50vh] max-w-7xl px-4 py-16 text-center text-sm text-slate" aria-live="polite">Loading page…</main>}><Routes><Route path="/" element={<Home/>}/><Route path="/finder" element={<Finder/>}/><Route path="/doctor" element={<ToolDoctor/>}/><Route path="/compare" element={<ToolCompare/>}/><Route path="/alternatives/:slug" element={<Alternatives/>}/><Route path="/radar" element={<DailyRadar/>}/><Route path="/trust" element={<TrustScore/>}/><Route path="/account" element={<Account/>}/><Route path="/admin/reviews" element={<AdminReviews/>}/><Route path="/prompts" element={<PromptLibrary/>}/><Route path="/prompt/:slug" element={<PromptDetail/>}/><Route path="/category/:category" element={<CategoryDetail/>}/><Route path="/tool/:slug" element={<ToolDetail/>}/><Route path="/go/:slug" element={<Go/>}/><Route path="/submit" element={<Submit/>}/><Route path="/claim/:slug" element={<Claim/>}/><Route path="/privacy" element={<Privacy/>}/><Route path="/terms" element={<Terms/>}/><Route path="*" element={<Home/>}/></Routes></Suspense></Shell>};
 export default App;
