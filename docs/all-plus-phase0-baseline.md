@@ -131,3 +131,12 @@ Baseline branch: `main` (left unchanged)
 - Maps the recorded verifier booleans into a per-listing breakdown; does not invent a score when evidence is absent.
 - Clearly labels this as evidence completeness, not product quality, user rating, hands-on testing, security/privacy certification or endorsement.
 - Added trust evidence navigation and tool-detail entry point; no duplicate scoring engine or new database table.
+
+
+## All-Plus feature 7 — User Reviews & Personalization (code staged; backend approval required)
+
+- Added Google OAuth sign-in context using the existing Supabase client; no secrets or service-role keys are exposed in the browser.
+- Added account page with private saved tools, preferred categories and recommendations based on those preferences.
+- Added one-review-per-user-per-tool submission UX. Reviews remain pending until moderation; only approved reviews are public.
+- Added `supabase/proposals/user_reviews_personalization.sql` with owner-scoped RLS policies, column-level grants, unique review constraint, favorites and preference tables.
+- The SQL is a proposal only and has not been applied to production. Google OAuth provider and redirect allowlist must be enabled in Supabase; the database migration requires explicit approval before it is generated/applied.
