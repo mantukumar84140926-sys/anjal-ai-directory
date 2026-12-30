@@ -1,5 +1,3 @@
-import { supabase } from "./supabase";
-
 declare global {
   interface Window {
     dataLayer?: unknown[];
@@ -8,8 +6,9 @@ declare global {
 }
 
 export async function track(event: string, toolSlug?: string, metadata: Record<string, unknown> = {}) {
-  if (!supabase) return;
   try {
+    const { supabase } = await import("./supabase");
+    if (!supabase) return;
     const referrerOrigin = document.referrer ? new URL(document.referrer).origin : null;
     await supabase.from("tool_events").insert({
       event_type: event,
