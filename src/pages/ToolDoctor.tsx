@@ -38,7 +38,16 @@ export default function ToolDoctor() {
       if (!data?.success) throw new Error(data?.error || "The official homepage could not be rechecked.");
       setRecheckMessages(current => ({ ...current, [slug]: "Checked " + new Date(data.checkedAt).toLocaleString() + ". Homepage reachable; " + data.observedFeatures + " capabilities observed. Refresh this page to view the saved evidence record." }));
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Recheck failed. Please try again later.";
+      let message = error instanceof Error ? error.message : "Recheck failed. Please try again later.";
+      // Supabase FunctionsHttpError keeps the function response in context.
+      // Read its JSON body so rate limits and validation failures are shown clearly.
+      if (error && typeof error === "object" && "context" in error) {
+        const response = (error as { context?: unknown }).context;
+        if (response instanceof Response) {
+          const payload = await response.clone().json().catch(() => null) as { error?: unknown } | null;
+          if (typeof payload?.error === "string" && payload.error.trim()) message = payload.error;
+        }
+      }
       setRecheckMessages(current => ({ ...current, [slug]: message }));
     } finally {
       setRecheckingSlug(null);
