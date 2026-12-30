@@ -39,6 +39,44 @@ const aliases: Record<string, string[]> = {
 const stopWords = new Set(["a", "an", "and", "are", "for", "from", "in", "is", "of", "on", "or", "the", "to", "with"]);
 const tokenize = (value: string) => normalize(value).split(/\s+/).filter(word => word && !stopWords.has(word));
 
+type ToolSearchIndex = {
+  name: string;
+  nameWords: string[];
+  categories: string[];
+  tags: string[];
+  features: string[];
+  description: string;
+  pricing: string;
+  platforms: string[];
+  haystackTokens: Set<string>;
+};
+
+// Tool objects are immutable directory records, so a WeakMap lets every search
+// reuse normalized fields without retaining removed catalog entries in memory.
+const searchIndexCache = new WeakMap<Tool, ToolSearchIndex>();
+
+function getSearchIndex(tool: Tool): ToolSearchIndex {
+  const cached = searchIndexCache.get(tool);
+  if (cached) return cached;
+
+  const name = normalize(tool.name);
+  const nameWords = tokenize(tool.name);
+  const categories = tool.categories.map(normalize);
+  const tags = tool.tags.map(normalize);
+  const features = tool.features.map(normalize);
+  const description = normalize(tool.description);
+  const pricing = normalize(tool.pricingType);
+  const platforms = tool.platforms.map(normalize);
+  const haystackTokens = new Set(
+    [name, ...categories, ...tags, ...features, ...platforms, pricing, description]
+      .flatMap(value => tokenize(value))
+  );
+
+  const index = { name, nameWords, categories, tags, features, description, pricing, platforms, haystackTokens };
+  searchIndexCache.set(tool, index);
+  return index;
+}
+
 function distance(a: string, b: string) {
   if (a === b) return 0;
   if (!a || !b) return Math.max(a.length, b.length);
@@ -68,15 +106,7 @@ export function rankTools(query: string, catalog: Tool[]): Tool[] {
 
   return catalog
     .map(tool => {
-      const name = normalize(tool.name);
-      const nameWords = tokenize(tool.name);
-      const categories = tool.categories.map(normalize);
-      const tags = tool.tags.map(normalize);
-      const features = tool.features.map(normalize);
-      const description = normalize(tool.description);
-      const pricing = normalize(tool.pricingType);
-      const platforms = tool.platforms.map(normalize);
-      const haystackTokens = new Set([name, ...categories, ...tags, ...features, ...platforms, pricing, description].flatMap(value => tokenize(value)));
+      const { name, nameWords, categories, tags, features, description, pricing, platforms, haystackTokens } = getSearchIndex(tool);
       let score = 0;
       let matchedWords = 0;
 
