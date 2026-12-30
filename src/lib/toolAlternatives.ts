@@ -11,12 +11,34 @@ const genericTags = new Set([
   "ai", "ai tool", "ai tools", "new ai tool", "artificial intelligence",
   "software", "tool", "tools", "productivity",
 ]);
+const genericTerms = new Set([
+  "about", "also", "after", "across", "all", "and", "any", "are", "based",
+  "been", "before", "between", "both", "build", "built", "but", "can", "check",
+  "code", "coding", "content", "create", "created", "data", "default", "docs",
+  "documentation", "each", "every", "feature", "features", "file", "files",
+  "first", "for", "from", "function", "functions", "github", "has", "have",
+  "into", "its", "just", "like", "local", "many", "more", "most", "name",
+  "new", "not", "one", "open", "other", "page", "pages", "platform", "plus",
+  "product", "products", "project", "projects", "prompt", "prompts", "read",
+  "real", "same", "server", "servers", "service", "services", "software",
+  "source", "support", "system", "systems", "task", "tasks", "text", "than",
+  "that", "the", "their", "them", "then", "there", "these", "they", "this",
+  "through", "tool", "tools", "under", "use", "used", "user", "users",
+  "using", "version", "website", "websites", "what", "when", "where", "which",
+  "while", "with", "work", "working", "your",
+]);
 const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const capabilityTerms = (tool: Tool) => new Set(
+  [tool.description, ...tool.features]
+    .flatMap(value => normalize(value).split(/\s+/))
+    .filter(term => term.length >= 4 && !genericTerms.has(term))
+);
 
 export function findAlternatives(source: Tool, catalog: Tool[], limit = 8): AlternativeMatch[] {
   const sourceCategories = new Set(source.categories.map(normalize).filter(Boolean));
   const sourceTags = new Set(source.tags.map(normalize).filter(tag => tag && !genericTags.has(tag)));
   const sourcePlatforms = new Set(source.platforms.map(normalize).filter(value => value && !genericPlatforms.has(value)));
+  const sourceTerms = capabilityTerms(source);
   const sourceFeatures = new Set(source.features.map(normalize).filter(Boolean));
 
   return catalog
@@ -32,21 +54,25 @@ export function findAlternatives(source: Tool, catalog: Tool[], limit = 8): Alte
         return platform && !genericPlatforms.has(platform) && sourcePlatforms.has(platform);
       });
       const sharedFeatures = candidate.features.filter(value => sourceFeatures.has(normalize(value)));
+      const sharedTerms = [...capabilityTerms(candidate)].filter(term => sourceTerms.has(term));
       const sameKnownPricing = source.pricingType !== "Unknown" &&
         candidate.pricingType !== "Unknown" && source.pricingType === candidate.pricingType;
 
-      // Pricing or generic tags alone are not enough to call a product an alternative.
-      if (!sharedCategories.length && !sharedFeatures.length) return null;
+      // A broad category, generic platform, or pricing label alone is not enough.
+      // Require at least two meaningful overlapping capability terms.
+      if (sharedTerms.length < 2) return null;
 
       const reasons: string[] = [];
       if (sharedCategories.length) reasons.push("Same category: " + sharedCategories.slice(0, 2).join(", "));
-      if (sharedFeatures.length) reasons.push("Shared capabilities: " + sharedFeatures.slice(0, 3).join(", "));
+      if (sharedFeatures.length) reasons.push("Exact shared capabilities: " + sharedFeatures.slice(0, 2).join(", "));
+      else reasons.push("Related capability terms: " + sharedTerms.slice(0, 4).join(", "));
       if (sharedTags.length) reasons.push("Shared tags: " + sharedTags.slice(0, 3).join(", "));
       if (sharedPlatforms.length) reasons.push("Same platform: " + sharedPlatforms.slice(0, 2).join(", "));
       if (sameKnownPricing) reasons.push("Same recorded pricing model");
 
-      const score = sharedCategories.length * 8 + sharedFeatures.length * 5 +
-        sharedTags.length * 2 + sharedPlatforms.length + (sameKnownPricing ? 1 : 0);
+      const score = sharedTerms.length * 5 + sharedFeatures.length * 8 +
+        sharedCategories.length * 2 + sharedTags.length * 2 +
+        sharedPlatforms.length + (sameKnownPricing ? 1 : 0);
 
       return { tool: candidate, score, reasons };
     })
