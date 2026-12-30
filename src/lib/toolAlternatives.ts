@@ -60,7 +60,8 @@ export function findAlternatives(source: Tool, catalog: Tool[], limit = 8): Alte
 
       // A broad category, generic platform, or pricing label alone is not enough.
       // Require at least three meaningful overlapping capability terms.
-      if (sharedTerms.length < 3 && !sharedFeatures.length) return null;\n      if (!sharedCategories.length && !sharedFeatures.length) return null;
+      if (sharedTerms.length < 3 && !sharedFeatures.length) return null;
+      if (!sharedCategories.length && !sharedFeatures.length) return null;
 
       const reasons: string[] = [];
       if (sharedCategories.length) reasons.push("Same category: " + sharedCategories.slice(0, 2).join(", "));
