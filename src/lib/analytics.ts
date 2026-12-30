@@ -39,8 +39,11 @@ export function trackPageView() {
     });
   }
   const sendDatabaseEvent = () => { void track("page_view"); };
-  if ("requestIdleCallback" in window) {
-    window.requestIdleCallback(sendDatabaseEvent, { timeout: 2500 });
+  const idleWindow = window as Window & {
+    requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+  };
+  if (typeof idleWindow.requestIdleCallback === "function") {
+    idleWindow.requestIdleCallback(sendDatabaseEvent, { timeout: 2500 });
   } else {
     window.setTimeout(sendDatabaseEvent, 300);
   }
