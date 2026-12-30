@@ -42,6 +42,14 @@ export interface Tool {
       sourceEvidencePresent: boolean;
     };
     publishedAutomatically?: boolean;
+    manualRecheck?: {
+      checkedAt?: string;
+      homepageReachable?: boolean;
+      homepageTitle?: string;
+      homepageDescription?: string;
+      observedFeatures?: string[];
+      status?: string;
+    };
   };
   seoTitle?: string;
   seoDescription?: string;
