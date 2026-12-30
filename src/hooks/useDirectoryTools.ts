@@ -110,31 +110,91 @@ const generatedPublishedTools = (generatedAutopilotRows as PublishedRow[])
   .map(toTool)
   .filter((tool): tool is Tool => Boolean(tool));
 
+const DIRECTORY_CACHE_TTL_MS = 60_000;
+
+type PublishedCache = {
+  tools: Tool[];
+  fetchedAt: number;
+};
+
+let publishedCache: PublishedCache | null = null;
+let publishedRequest: Promise<Tool[]> | null = null;
+
+function getCachedPublishedTools() {
+  return publishedCache?.tools ?? generatedPublishedTools;
+}
+
+function isPublishedCacheFresh() {
+  return Boolean(publishedCache && Date.now() - publishedCache.fetchedAt < DIRECTORY_CACHE_TTL_MS);
+}
+
+/**
+ * Shared across all hook instances: avoids duplicate Supabase reads when the
+ * homepage, finder and other directory surfaces mount together.
+ */
+function loadPublishedTools(): Promise<Tool[]> {
+  if (!supabase) return Promise.resolve(generatedPublishedTools);
+  if (isPublishedCacheFresh()) return Promise.resolve(getCachedPublishedTools());
+  if (publishedRequest) return publishedRequest;
+
+  publishedRequest = supabase
+    .from("ai_tool_discoveries")
+    .select("id,name,slug,official_url,category,short_description,seo_title,seo_description,features,pricing_status,verified_at,published_at,source_url,source_evidence,quality_score")
+    .eq("publication_status", "published")
+    .eq("verification_status", "verified")
+    .order("published_at", { ascending: false })
+    .limit(500)
+    .then(({ data, error }) => {
+      if (error || !data) return getCachedPublishedTools();
+
+      const tools = [
+        ...(data as PublishedRow[]).map(toTool).filter((tool): tool is Tool => Boolean(tool)),
+        ...generatedPublishedTools,
+      ];
+      publishedCache = { tools, fetchedAt: Date.now() };
+      return tools;
+    })
+    .catch(() => getCachedPublishedTools())
+    .finally(() => {
+      publishedRequest = null;
+    });
+
+  return publishedRequest;
+}
+
+/**
+ * Call after a directory publication/update to make the next hook mount fetch
+ * fresh data instead of waiting for the short cache TTL.
+ */
+export function invalidateDirectoryToolsCache() {
+  publishedCache = null;
+}
+
 export function useDirectoryTools() {
-  const [published, setPublished] = useState<Tool[]>(() => generatedPublishedTools);
-  const [loading, setLoading] = useState(Boolean(supabase));
+  const [published, setPublished] = useState<Tool[]>(getCachedPublishedTools);
+  const [loading, setLoading] = useState(Boolean(supabase && !isPublishedCacheFresh()));
 
   useEffect(() => {
     let active = true;
-    if (!supabase) { setLoading(false); return; }
-    supabase
-      .from("ai_tool_discoveries")
-      .select("id,name,slug,official_url,category,short_description,seo_title,seo_description,features,pricing_status,verified_at,published_at,source_url,source_evidence,quality_score")
-      .eq("publication_status", "published")
-      .eq("verification_status", "verified")
-      .order("published_at", { ascending: false })
-      .limit(500)
-      .then(({ data, error }) => {
-        if (!active) return;
-        if (!error && data) {
-          setPublished([
-            ...(data as PublishedRow[]).map(toTool).filter((tool): tool is Tool => Boolean(tool)),
-            ...generatedPublishedTools,
-          ]);
-        }
-        setLoading(false);
-      });
-    return () => { active = false; };
+
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+
+    // Show stale data immediately while a single shared refresh is in flight.
+    setPublished(getCachedPublishedTools());
+    setLoading(!isPublishedCacheFresh());
+
+    loadPublishedTools().then((tools) => {
+      if (!active) return;
+      setPublished(tools);
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const directoryTools = useMemo(() => {
