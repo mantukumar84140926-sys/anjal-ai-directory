@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Search, Sparkles, SlidersHorizontal, X, Moon, Sun, ArrowRight, Compass, WandSparkles, Layers3, ShieldCheck } from "lucide-react";
 import { Link, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
 import { useDirectoryTools } from "@/hooks/useDirectoryTools";
@@ -49,11 +49,12 @@ function Shell({ children }: { children: ReactNode }) {
 
 function Home(){
   const { tools } = useDirectoryTools();
-  const [params,setParams]=useSearchParams(); const [q,setQ]=useState(params.get("q")||""); const [cat,setCat]=useState(params.get("category")||""); const [pricing,setPricing]=useState(params.get("pricing")||"Any"); const [platform,setPlatform]=useState(params.get("platform")||"Any"); const [sort,setSort]=useState("Catalog order"); const [showFilters,setShowFilters]=useState(false); const [visibleCount,setVisibleCount]=useState(12);
+  const [params,setParams]=useSearchParams(); const [q,setQ]=useState(params.get("q")||"");
+  const deferredQuery = useDeferredValue(q); const [cat,setCat]=useState(params.get("category")||""); const [pricing,setPricing]=useState(params.get("pricing")||"Any"); const [platform,setPlatform]=useState(params.get("platform")||"Any"); const [sort,setSort]=useState("Catalog order"); const [showFilters,setShowFilters]=useState(false); const [visibleCount,setVisibleCount]=useState(12);
   const update=(next:Record<string,string>)=>{const p=new URLSearchParams(params);Object.entries(next).forEach(([k,v])=>v?p.set(k,v):p.delete(k));setParams(p,{replace:true});setVisibleCount(12)};
   useEffect(()=>{setQ(params.get("q")||"");setCat(params.get("category")||"");setPricing(params.get("pricing")||"Any");setPlatform(params.get("platform")||"Any")},[params]);
   const platforms=useMemo(()=>Array.from(new Set(tools.flatMap(t=>t.platforms))).sort(),[tools]); const pricingOptions=useMemo(()=>Array.from(new Set(tools.map(t=>t.pricingType))).filter(Boolean).sort(),[tools]);
-  const filtered=useMemo(()=>{let list=q?rankTools(q,tools):tools;list=list.filter(t=>(!cat||t.categories.includes(cat))&&(pricing==="Any"||t.pricingType.toLowerCase().includes(pricing.toLowerCase()))&&(platform==="Any"||t.platforms.includes(platform)));if(sort==="A-Z")list.sort((a,b)=>a.name.localeCompare(b.name));if(sort==="Newest")list.sort((a,b)=>Number(b.isNew)-Number(a.isNew));if(sort==="Rated")list.sort((a,b)=>(b.rating??-1)-(a.rating??-1));return list},[q,cat,pricing,platform,sort,tools]);
+  const filtered=useMemo(()=>{let list=deferredQuery?rankTools(deferredQuery,tools):tools;list=list.filter(t=>(!cat||t.categories.includes(cat))&&(pricing==="Any"||t.pricingType.toLowerCase().includes(pricing.toLowerCase()))&&(platform==="Any"||t.platforms.includes(platform)));if(sort==="A-Z")list.sort((a,b)=>a.name.localeCompare(b.name));if(sort==="Newest")list.sort((a,b)=>Number(b.isNew)-Number(a.isNew));if(sort==="Rated")list.sort((a,b)=>(b.rating??-1)-(a.rating??-1));return list},[deferredQuery,cat,pricing,platform,sort,tools]);
   const clear=()=>{setQ("");setCat("");setPricing("Any");setPlatform("Any");setSort("Catalog order");setParams({},{replace:true});setVisibleCount(12)};
   const featuredCategories = categories.slice(0,8);
   return <main id="main-content">
