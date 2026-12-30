@@ -2,6 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import type { Tool } from "@/types/tool";
 
 
+const normalizeToolName = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const normalizeToolWebsiteIdentity = (value: string) => {
+  try {
+    const url = new URL(value);
+    return url.hostname.replace(/^www\\./i, "").toLowerCase() + url.pathname.replace(/\\/+$/, "").toLowerCase();
+  } catch {
+    return value.toLowerCase().trim().replace(/\\/+$/, "");
+  }
+};
+
 type PublishedRow = {
   id: string;
   name: string;
