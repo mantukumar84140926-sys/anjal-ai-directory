@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Tool } from "@/types/tool";
-import { normalizeToolName, normalizeToolWebsiteIdentity, tools as curatedTools } from "@/data/tools";
-import generatedAutopilotRows from "@/data/autopilotTools.generated.json";
+
 
 type PublishedRow = {
   id: string;
@@ -105,9 +104,26 @@ function toTool(row: PublishedRow): Tool | null {
   };
 }
 
-const generatedPublishedTools = (generatedAutopilotRows as PublishedRow[])
-  .map(toTool)
-  .filter((tool): tool is Tool => Boolean(tool));
+type DirectoryBase = { curatedTools: Tool[]; generatedPublishedTools: Tool[] };
+let directoryBasePromise: Promise<DirectoryBase> | null = null;
+
+function loadDirectoryBase(): Promise<DirectoryBase> {
+  if (!directoryBasePromise) {
+    directoryBasePromise = Promise.all([
+      import("@/data/tools"),
+      import("@/data/autopilotTools.generated.json"),
+    ]).then(([catalog, generated]) => ({
+      curatedTools: catalog.tools,
+      generatedPublishedTools: (generated.default as PublishedRow[])
+        .map(toTool)
+        .filter((tool): tool is Tool => Boolean(tool)),
+    })).catch(error => {
+      directoryBasePromise = null;
+      throw error;
+    });
+  }
+  return directoryBasePromise;
+}
 
 const DIRECTORY_CACHE_TTL_MS = 60_000;
 
@@ -122,7 +138,7 @@ let publishedCacheVersion = 0;
 const directoryListeners = new Set<() => void>();
 
 function getCachedPublishedTools() {
-  return publishedCache?.tools ?? generatedPublishedTools;
+  return publishedCache?.tools ?? [];
 }
 
 function isPublishedCacheFresh() {
@@ -138,9 +154,9 @@ function loadPublishedTools(): Promise<Tool[]> {
   if (publishedRequest?.version === publishedCacheVersion) return publishedRequest.promise;
 
   const requestVersion = publishedCacheVersion;
-  const request = import("@/lib/supabase")
-    .then(({ supabase }) => {
-      if (!supabase) return generatedPublishedTools;
+  const request = Promise.all([loadDirectoryBase(), import("@/lib/supabase")])
+    .then(([base, { supabase }]) => {
+      if (!supabase) return base.generatedPublishedTools;
       return supabase
         .from("ai_tool_discoveries")
         .select("id,name,slug,official_url,category,short_description,seo_title,seo_description,features,pricing_status,verified_at,published_at,source_url,source_evidence,quality_score")
@@ -152,7 +168,7 @@ function loadPublishedTools(): Promise<Tool[]> {
           if (error || !data) return getCachedPublishedTools();
           const tools = [
             ...(data as PublishedRow[]).map(toTool).filter((tool): tool is Tool => Boolean(tool)),
-            ...generatedPublishedTools,
+            ...base.generatedPublishedTools,
           ];
           if (requestVersion === publishedCacheVersion) {
             publishedCache = { tools, fetchedAt: Date.now() };
@@ -183,7 +199,8 @@ export function invalidateDirectoryToolsCache() {
 
 export function useDirectoryTools() {
   const [published, setPublished] = useState<Tool[]>(getCachedPublishedTools);
-  const [loading, setLoading] = useState(!isPublishedCacheFresh());
+  const [curatedTools, setCuratedTools] = useState<Tool[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -192,6 +209,11 @@ export function useDirectoryTools() {
       // Keep the current list visible while a shared refresh is in flight.
       setPublished(getCachedPublishedTools());
       setLoading(!isPublishedCacheFresh());
+      void loadDirectoryBase().then(({ curatedTools: catalogTools }) => {
+        if (active) setCuratedTools(catalogTools);
+      }).catch(() => {
+        if (active) setLoading(false);
+      });
       loadPublishedTools().then((tools) => {
         if (!active) return;
         setPublished(tools);
@@ -229,7 +251,7 @@ export function useDirectoryTools() {
     // Keep verified discoveries newest-first while deduplicating by the same
     // normalized product identity used by the curated catalog.
     return [...additions, ...curatedTools];
-  }, [published]);
+  }, [published, curatedTools]);
 
   return { tools: directoryTools, loading };
 }
