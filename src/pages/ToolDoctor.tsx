@@ -3,6 +3,8 @@ import { ArrowUpRight, CalendarClock, Search, ShieldCheck, ShieldAlert, Activity
 import { Link } from "react-router-dom";
 import { useDirectoryTools } from "@/hooks/useDirectoryTools";
 import { SEO } from "@/components/SEO";
+import { useAuth } from "@/context/AuthContext";
+import { supabase } from "@/lib/supabase";
 
 type Filter = "all" | "evidence" | "stale" | "link-only";
 const STALE_AFTER_DAYS = 30;
@@ -20,9 +22,29 @@ function checkedDate(value?: string) {
 
 export default function ToolDoctor() {
   const { tools, loading } = useDirectoryTools();
+  const { session } = useAuth();
+  const [recheckingSlug, setRecheckingSlug] = useState<string | null>(null);
+  const [recheckMessages, setRecheckMessages] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [visibleCount, setVisibleCount] = useState(100);
+  async function requestRecheck(slug: string) {
+    if (!supabase || !session) return;
+    setRecheckingSlug(slug);
+    setRecheckMessages(current => ({ ...current, [slug]: "" }));
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-tool-doctor-recheck", { body: { slug } });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "The official homepage could not be rechecked.");
+      setRecheckMessages(current => ({ ...current, [slug]: "Checked " + new Date(data.checkedAt).toLocaleString() + ". Homepage reachable; " + data.observedFeatures + " capabilities observed. Refresh this page to view the saved evidence record." }));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Recheck failed. Please try again later.";
+      setRecheckMessages(current => ({ ...current, [slug]: message }));
+    } finally {
+      setRecheckingSlug(null);
+    }
+  }
+
   const evidenceChecked = useMemo(() => tools.filter(tool => Boolean(checkedDate(tool.verificationEvidence?.checkedAt))), [tools]);
   const staleChecks = evidenceChecked.filter(tool => isStale(tool.verificationEvidence?.checkedAt));
   const freshChecks = evidenceChecked.length - staleChecks.length;
@@ -73,7 +95,8 @@ export default function ToolDoctor() {
             <span className={"inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold " + (hasEvidence && !isStale(evidence?.checkedAt) ? "bg-teal/10 text-teal" : "bg-amber-500/10 text-amber-700 dark:text-amber-300")}>{hasEvidence && !isStale(evidence?.checkedAt) ? <ShieldCheck className="h-3.5 w-3.5"/> : <ShieldAlert className="h-3.5 w-3.5"/>}{hasEvidence ? (isStale(evidence?.checkedAt) ? "Stale evidence" : "Evidence checked") : "Link-only"}</span>
           </div>
           {hasEvidence ? <div className="mt-4 space-y-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate"><CalendarClock className="h-3.5 w-3.5"/> Last evidence check: {date} · {isStale(evidence?.checkedAt) ? "Recheck recommended" : "Within 30 days"}</div>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate"><CalendarClock className="h-3.5 w-3.5"/> Last automated evidence check: {date} · {isStale(evidence?.checkedAt) ? "Recheck recommended" : "Within 30 days"}</div>
+            {evidence?.manualRecheck?.checkedAt && <p className="text-xs text-slate">Latest on-demand homepage check: {checkedDate(evidence.manualRecheck.checkedAt)} · {evidence.manualRecheck.homepageReachable ? "Homepage reachable" : "Homepage not confirmed"}</p>}
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-xl bg-line/50 p-3 dark:bg-white/5"><span className="block text-slate">Homepage</span><strong className="mt-1 block">{evidence?.homepageReachable ? "Reachable" : "Not confirmed"}</strong></div>
               <div className="rounded-xl bg-line/50 p-3 dark:bg-white/5"><span className="block text-slate">Capabilities found</span><strong className="mt-1 block">{evidence?.verifiedFeatures?.length || 0}</strong></div>
@@ -82,7 +105,8 @@ export default function ToolDoctor() {
             {Boolean(evidence?.verifiedFeatures?.length) && <ul className="list-disc space-y-1 pl-5 text-xs leading-5 text-slate">{evidence?.verifiedFeatures?.slice(0,3).map(feature=><li key={feature}>{feature}</li>)}</ul>}
             <p className="text-[11px] text-slate">{evidence?.publishedAutomatically ? "Passed the automated publication evidence threshold." : "Evidence was recorded; automated publication was not confirmed."}{typeof evidence?.qualityScore==="number" ? " Evidence score: " + evidence.qualityScore + "/100." : ""}</p>
           </div> : <p className="mt-4 rounded-xl bg-line/50 p-3 text-xs leading-5 text-slate dark:bg-white/5">This listing currently has no recorded automated verification evidence in the public directory data. Its official link is listed, but Anjal does not label it verified.</p>}
-          <div className="mt-4 flex items-center justify-between border-t border-line pt-3 dark:border-line-dark"><span className="text-[11px] text-slate">{hasEvidence ? "Automated evidence record" : "Verification pending"}</span><Link to={"/tool/" + tool.slug} className="inline-flex items-center gap-1 text-sm font-semibold text-teal">Tool details <ArrowUpRight className="h-4 w-4"/></Link></div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 dark:border-line-dark"><span className="text-[11px] text-slate">{hasEvidence ? "Automated evidence record" : "Verification pending"}</span><div className="flex flex-wrap items-center gap-3">{tool.id.startsWith("auto-") && (session ? <button type="button" disabled={recheckingSlug === tool.slug} onClick={() => requestRecheck(tool.slug)} className="rounded-full border border-teal/40 px-3 py-2 text-xs font-semibold text-teal disabled:opacity-50">{recheckingSlug === tool.slug ? "Checking official site…" : "Recheck official site"}</button> : <Link to="/account" className="text-xs font-semibold text-teal">Sign in to request recheck</Link>)}<Link to={"/tool/" + tool.slug} className="inline-flex items-center gap-1 text-sm font-semibold text-teal">Tool details <ArrowUpRight className="h-4 w-4"/></Link></div></div>
+          {recheckMessages[tool.slug] && <p role="status" className="mt-3 rounded-xl bg-line/50 p-3 text-xs leading-5 text-slate dark:bg-white/5">{recheckMessages[tool.slug]}</p>}
         </article>;
       })}
     </section>
