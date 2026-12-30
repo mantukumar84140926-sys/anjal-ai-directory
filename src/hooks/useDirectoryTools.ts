@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Tool } from "@/types/tool";
 import { normalizeToolName, normalizeToolWebsiteIdentity, tools as curatedTools } from "@/data/tools";
-import { supabase } from "@/lib/supabase";
 import generatedAutopilotRows from "@/data/autopilotTools.generated.json";
 
 type PublishedRow = {
@@ -135,35 +134,34 @@ function isPublishedCacheFresh() {
  * homepage, finder and other directory surfaces mount together.
  */
 function loadPublishedTools(): Promise<Tool[]> {
-  if (!supabase) return Promise.resolve(generatedPublishedTools);
   if (isPublishedCacheFresh()) return Promise.resolve(getCachedPublishedTools());
   if (publishedRequest?.version === publishedCacheVersion) return publishedRequest.promise;
 
   const requestVersion = publishedCacheVersion;
-  const request = Promise.resolve(
-    supabase
-      .from("ai_tool_discoveries")
-      .select("id,name,slug,official_url,category,short_description,seo_title,seo_description,features,pricing_status,verified_at,published_at,source_url,source_evidence,quality_score")
-      .eq("publication_status", "published")
-      .eq("verification_status", "verified")
-      .order("published_at", { ascending: false })
-      .limit(500),
-  ).then(({ data, error }) => {
-      if (error || !data) return getCachedPublishedTools();
-
-      const tools = [
-        ...(data as PublishedRow[]).map(toTool).filter((tool): tool is Tool => Boolean(tool)),
-        ...generatedPublishedTools,
-      ];
-      // An invalidated, older request must never overwrite a newer cache.
-      if (requestVersion === publishedCacheVersion) {
-        publishedCache = { tools, fetchedAt: Date.now() };
-      }
-      return tools;
+  const request = import("@/lib/supabase")
+    .then(({ supabase }) => {
+      if (!supabase) return generatedPublishedTools;
+      return supabase
+        .from("ai_tool_discoveries")
+        .select("id,name,slug,official_url,category,short_description,seo_title,seo_description,features,pricing_status,verified_at,published_at,source_url,source_evidence,quality_score")
+        .eq("publication_status", "published")
+        .eq("verification_status", "verified")
+        .order("published_at", { ascending: false })
+        .limit(500)
+        .then(({ data, error }) => {
+          if (error || !data) return getCachedPublishedTools();
+          const tools = [
+            ...(data as PublishedRow[]).map(toTool).filter((tool): tool is Tool => Boolean(tool)),
+            ...generatedPublishedTools,
+          ];
+          if (requestVersion === publishedCacheVersion) {
+            publishedCache = { tools, fetchedAt: Date.now() };
+          }
+          return tools;
+        });
     })
     .catch(() => getCachedPublishedTools())
     .finally(() => {
-      // Do not clear a newer request that started after invalidation.
       if (publishedRequest?.promise === request) publishedRequest = null;
     });
 
@@ -185,15 +183,10 @@ export function invalidateDirectoryToolsCache() {
 
 export function useDirectoryTools() {
   const [published, setPublished] = useState<Tool[]>(getCachedPublishedTools);
-  const [loading, setLoading] = useState(Boolean(supabase && !isPublishedCacheFresh()));
+  const [loading, setLoading] = useState(!isPublishedCacheFresh());
 
   useEffect(() => {
     let active = true;
-
-    if (!supabase) {
-      setLoading(false);
-      return;
-    }
 
     const refresh = () => {
       // Keep the current list visible while a shared refresh is in flight.
