@@ -12,20 +12,20 @@ const genericTags = new Set([
   "software", "tool", "tools", "productivity",
 ]);
 const genericTerms = new Set([
-  "about", "also", "after", "across", "all", "and", "any", "are", "based",
+  "about", "also", "after", "across", "all", "and", "any", "are", "based", "roadmap", "live", "limit", "kept", "three", "learn", "lines", "line", "read", "plus", "default",
   "been", "before", "between", "both", "build", "built", "but", "can", "check",
-  "code", "coding", "content", "create", "created", "data", "default", "docs",
+  "code", "coding", "content", "create", "created", "data", "docs",
   "documentation", "each", "every", "feature", "features", "file", "files",
-  "first", "for", "from", "function", "functions", "github", "has", "have",
-  "into", "its", "just", "like", "local", "many", "more", "most", "name",
+  "first", "for", "from", "function", "functions", "github", "has", "have", "claude", "codex", "gemini",
+  "into", "its", "just", "like", "local", "many", "more", "most", "name", "text", "version", "rules",
   "new", "not", "one", "open", "other", "page", "pages", "platform", "plus",
   "product", "products", "project", "projects", "prompt", "prompts", "read",
   "real", "same", "server", "servers", "service", "services", "software",
-  "source", "support", "system", "systems", "task", "tasks", "text", "than",
+  "source", "support", "system", "systems", "task", "tasks", "than",
   "that", "the", "their", "them", "then", "there", "these", "they", "this",
   "through", "tool", "tools", "under", "use", "used", "user", "users",
   "using", "version", "website", "websites", "what", "when", "where", "which",
-  "while", "with", "work", "working", "your",
+  "while", "with", "work", "working", "your", "agent", "agents", "api", "apis", "hosted", "new", "other", "real", "first", "every", "user", "users", "project", "projects", "service", "services", "source", "open", "platforms",
 ]);
 const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const capabilityTerms = (tool: Tool) => new Set(
@@ -60,7 +60,7 @@ export function findAlternatives(source: Tool, catalog: Tool[], limit = 8): Alte
 
       // A broad category, generic platform, or pricing label alone is not enough.
       // Require at least two meaningful overlapping capability terms.
-      if (sharedTerms.length < 2) return null;
+      if (sharedTerms.length < 3 && !sharedFeatures.length) return null;\n      if (!sharedCategories.length && !sharedFeatures.length) return null;
 
       const reasons: string[] = [];
       if (sharedCategories.length) reasons.push("Same category: " + sharedCategories.slice(0, 2).join(", "));
