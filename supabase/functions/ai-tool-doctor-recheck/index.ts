@@ -159,9 +159,9 @@ Deno.serve(async (req: Request) => {
   const userCutoff = new Date(now - 10 * 60 * 1000).toISOString();
   const toolCutoff = new Date(now - 60 * 60 * 1000).toISOString();
   const [userRecent, toolRecent] = await Promise.all([
-    admin.from("tool_events").select("id").eq("event_type", "doctor_recheck_requested")
+    admin.from("tool_events").select("id").in("event_type", ["doctor_recheck_requested", "doctor_recheck_completed", "doctor_recheck_failed"])
       .filter("metadata->>user_id", "eq", userId).gte("created_at", userCutoff).limit(1),
-    admin.from("tool_events").select("id").eq("event_type", "doctor_recheck_requested")
+    admin.from("tool_events").select("id").in("event_type", ["doctor_recheck_requested", "doctor_recheck_completed", "doctor_recheck_failed"])
       .eq("tool_slug", slug).gte("created_at", toolCutoff).limit(1),
   ]);
   if (userRecent.error || toolRecent.error) return respond({ error: "Could not verify the recheck rate limit." }, 500, origin);
