@@ -36,7 +36,8 @@ const aliases: Record<string, string[]> = {
   automation: ["automation", "productivity"],
 };
 
-const tokenize = (value: string) => normalize(value).split(/\s+/).filter(Boolean);
+const stopWords = new Set(["a", "an", "and", "are", "for", "from", "in", "is", "of", "on", "or", "the", "to", "with"]);
+const tokenize = (value: string) => normalize(value).split(/\s+/).filter(word => word && !stopWords.has(word));
 
 function distance(a: string, b: string) {
   if (a === b) return 0;
@@ -73,14 +74,18 @@ export function rankTools(query: string, catalog: Tool[]): Tool[] {
       const tags = tool.tags.map(normalize);
       const features = tool.features.map(normalize);
       const description = normalize(tool.description);
-      const haystack = [name, ...categories, ...tags, ...features, description].join(" ");
+  const pricing = normalize(tool.pricingType);
+  const platforms = tool.platforms.map(normalize);
+      const pricing = normalize(tool.pricingType);
+      const platforms = tool.platforms.map(normalize);
+      const haystack = [name, ...categories, ...tags, ...features, ...platforms, pricing, description].join(" ");
       let score = 0;
       let matchedWords = 0;
 
       if (name === q) score += 400;
       else if (name.startsWith(q)) score += 220;
       else if (name.includes(q)) score += 150;
-      else if (q.length >= 4 && nameWords.some(word => distance(word, q) <= 2)) score += 90;
+      else if (words.some(queryWord => queryWord.length >= 4 && nameWords.some(word => distance(word, queryWord) <= 1))) score += 90;
 
       for (const word of words) {
         let matched = false;
@@ -90,6 +95,8 @@ export function rankTools(query: string, catalog: Tool[]): Tool[] {
         if (categories.some(c => c.includes(word))) { score += 30; matched = true; }
         if (tags.some(t => t.includes(word))) { score += 24; matched = true; }
         if (features.some(f => f.includes(word))) { score += 16; matched = true; }
+        if (platforms.some(platform => platform.includes(word))) { score += 12; matched = true; }
+        if (pricing.includes(word)) { score += 24; matched = true; }
         if (description.includes(word)) { score += 9; matched = true; }
         if (!matched && word.length >= 4 && nameWords.some(n => distance(n, word) <= 2)) {
           score += 12;
@@ -129,6 +136,10 @@ export function explainToolMatch(query: string, tool: Tool): string[] {
   if (featureMatches.length) reasons.push("Capability: " + featureMatches.slice(0, 2).join(", "));
   const tagMatches = tool.tags.filter(tag => words.some(word => normalize(tag).includes(word)));
   if (tagMatches.length) reasons.push("Tag: " + tagMatches.slice(0, 2).join(", "));
+  const pricingMatches = words.some(word => pricing.includes(word));
+  if (pricingMatches) reasons.push("Pricing label: " + tool.pricingType);
+  const platformMatches = tool.platforms.filter(platform => words.some(word => normalize(platform).includes(word)));
+  if (platformMatches.length) reasons.push("Available on: " + platformMatches.slice(0, 2).join(", "));
   if (!reasons.length && words.some(word => description.includes(word))) reasons.push("Description contains related terms");
   if (!reasons.length && words.some(word => categories.some(category => (aliases[word] || []).some(alias => category.includes(normalize(alias)))))) {
     reasons.push("Related use-case category");
