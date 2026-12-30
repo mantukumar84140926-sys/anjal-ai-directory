@@ -76,7 +76,7 @@ export function rankTools(query: string, catalog: Tool[]): Tool[] {
       const description = normalize(tool.description);
       const pricing = normalize(tool.pricingType);
       const platforms = tool.platforms.map(normalize);
-      const haystack = [name, ...categories, ...tags, ...features, ...platforms, pricing, description].join(" ");
+      const haystackTokens = new Set([name, ...categories, ...tags, ...features, ...platforms, pricing, description].flatMap(value => tokenize(value)));
       let score = 0;
       let matchedWords = 0;
 
@@ -104,7 +104,7 @@ export function rankTools(query: string, catalog: Tool[]): Tool[] {
       }
 
       for (const word of expanded) {
-        if (!words.includes(word) && haystack.includes(word)) score += 3;
+        if (!words.includes(word) && haystackTokens.has(word)) score += 3;
       }
 
       if (words.length > 1 && matchedWords === words.length) score += 55;
