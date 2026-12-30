@@ -69,6 +69,8 @@ function toTool(row: PublishedRow): Tool | null {
       const stringValue = (value: unknown) => typeof value === "string" ? value : undefined;
       const booleanValue = (value: unknown) => typeof value === "boolean" ? value : undefined;
       const featureList = Array.isArray(automated.verified_features) ? automated.verified_features.filter((value): value is string => typeof value === "string") : [];
+      const manual = evidence.manual_recheck && typeof evidence.manual_recheck === "object" ? evidence.manual_recheck as Record<string, unknown> : {};
+      const manualFeatures = Array.isArray(manual.observed_features) ? manual.observed_features.filter((value): value is string => typeof value === "string") : [];
       const score = typeof row.quality_score === "number" ? row.quality_score : typeof automated.quality_score === "number" ? automated.quality_score : undefined;
       return {
         checkedAt: stringValue(automated.checked_at), homepageReachable: booleanValue(automated.homepage_reachable),
@@ -85,6 +87,14 @@ function toTool(row: PublishedRow): Tool | null {
           sourceEvidencePresent: booleanValue(automated.source_evidence_present) === true,
         },
         publishedAutomatically: booleanValue(automated.published_automatically),
+        manualRecheck: {
+          checkedAt: stringValue(manual.checked_at),
+          homepageReachable: booleanValue(manual.homepage_reachable),
+          homepageTitle: stringValue(manual.homepage_title),
+          homepageDescription: stringValue(manual.homepage_description),
+          observedFeatures: manualFeatures,
+          status: stringValue(manual.status),
+        },
       };
     })(),
     dataSource: "Anjal AI automated discovery",
