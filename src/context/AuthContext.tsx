@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "@/lib/supabase";
 
 type AuthValue = {
   session: Session | null;
@@ -14,26 +13,35 @@ export function AuthProvider({children}:{children:ReactNode}) {
   const [session,setSession]=useState<Session|null>(null);
   const [loading,setLoading]=useState(true);
   useEffect(()=>{
-    if(!supabase){setLoading(false);return;}
     let active=true;
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>{
-      setSession(nextSession);
-      setLoading(false);
-    });
-    void supabase.auth.getSession().then(({data,error})=>{
+    let unsubscribe:(()=>void)|undefined;
+    void import("@/lib/supabase").then(({supabase})=>{
       if(!active)return;
-      if(error)setSession(null);
-      else setSession(data.session);
+      if(!supabase){setLoading(false);return;}
+      const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>{
+        if(!active)return;
+        setSession(nextSession);
+        setLoading(false);
+      });
+      unsubscribe=()=>subscription.unsubscribe();
+      return supabase.auth.getSession().then(({data,error})=>{
+        if(!active)return;
+        if(error)setSession(null);
+        else setSession(data.session);
+      }).catch(()=>{
+        if(active)setSession(null);
+      }).finally(()=>{
+        if(active)setLoading(false);
+      });
     }).catch(()=>{
-      if(active)setSession(null);
-    }).finally(()=>{
       if(active)setLoading(false);
     });
-    return ()=>{active=false;subscription.unsubscribe();};
+    return ()=>{active=false;unsubscribe?.();};
   },[]);
   const value=useMemo<AuthValue>(()=>({
     session,loading,
     signInWithGoogle:async(redirectTo)=>{
+      const {supabase}=await import("@/lib/supabase");
       if(!supabase) throw new Error("Supabase Auth is not configured for this site.");
       const safeRedirect = redirectTo && new URL(redirectTo, window.location.origin).origin === window.location.origin
         ? new URL(redirectTo, window.location.origin).toString()
@@ -42,6 +50,7 @@ export function AuthProvider({children}:{children:ReactNode}) {
       if(error) throw error;
     },
     signOut:async()=>{
+      const {supabase}=await import("@/lib/supabase");
       if(!supabase) return;
       const {error}=await supabase.auth.signOut();
       if(error) throw error;
