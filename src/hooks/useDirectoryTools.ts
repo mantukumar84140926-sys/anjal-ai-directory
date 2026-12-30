@@ -137,14 +137,15 @@ function loadPublishedTools(): Promise<Tool[]> {
   if (isPublishedCacheFresh()) return Promise.resolve(getCachedPublishedTools());
   if (publishedRequest) return publishedRequest;
 
-  publishedRequest = supabase
-    .from("ai_tool_discoveries")
-    .select("id,name,slug,official_url,category,short_description,seo_title,seo_description,features,pricing_status,verified_at,published_at,source_url,source_evidence,quality_score")
-    .eq("publication_status", "published")
-    .eq("verification_status", "verified")
-    .order("published_at", { ascending: false })
-    .limit(500)
-    .then(({ data, error }) => {
+  publishedRequest = Promise.resolve(
+    supabase
+      .from("ai_tool_discoveries")
+      .select("id,name,slug,official_url,category,short_description,seo_title,seo_description,features,pricing_status,verified_at,published_at,source_url,source_evidence,quality_score")
+      .eq("publication_status", "published")
+      .eq("verification_status", "verified")
+      .order("published_at", { ascending: false })
+      .limit(500),
+  ).then(({ data, error }) => {
       if (error || !data) return getCachedPublishedTools();
 
       const tools = [
