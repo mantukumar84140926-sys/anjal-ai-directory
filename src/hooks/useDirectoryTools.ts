@@ -118,7 +118,9 @@ type PublishedCache = {
 };
 
 let publishedCache: PublishedCache | null = null;
-let publishedRequest: Promise<Tool[]> | null = null;
+let publishedRequest: { version: number; promise: Promise<Tool[]> } | null = null;
+let publishedCacheVersion = 0;
+const directoryListeners = new Set<() => void>();
 
 function getCachedPublishedTools() {
   return publishedCache?.tools ?? generatedPublishedTools;
@@ -135,9 +137,10 @@ function isPublishedCacheFresh() {
 function loadPublishedTools(): Promise<Tool[]> {
   if (!supabase) return Promise.resolve(generatedPublishedTools);
   if (isPublishedCacheFresh()) return Promise.resolve(getCachedPublishedTools());
-  if (publishedRequest) return publishedRequest;
+  if (publishedRequest?.version === publishedCacheVersion) return publishedRequest.promise;
 
-  publishedRequest = Promise.resolve(
+  const requestVersion = publishedCacheVersion;
+  const request = Promise.resolve(
     supabase
       .from("ai_tool_discoveries")
       .select("id,name,slug,official_url,category,short_description,seo_title,seo_description,features,pricing_status,verified_at,published_at,source_url,source_evidence,quality_score")
@@ -152,23 +155,32 @@ function loadPublishedTools(): Promise<Tool[]> {
         ...(data as PublishedRow[]).map(toTool).filter((tool): tool is Tool => Boolean(tool)),
         ...generatedPublishedTools,
       ];
-      publishedCache = { tools, fetchedAt: Date.now() };
+      // An invalidated, older request must never overwrite a newer cache.
+      if (requestVersion === publishedCacheVersion) {
+        publishedCache = { tools, fetchedAt: Date.now() };
+      }
       return tools;
     })
     .catch(() => getCachedPublishedTools())
     .finally(() => {
-      publishedRequest = null;
+      // Do not clear a newer request that started after invalidation.
+      if (publishedRequest?.promise === request) publishedRequest = null;
     });
 
-  return publishedRequest;
+  publishedRequest = { version: requestVersion, promise: request };
+  return request;
 }
 
 /**
- * Call after a directory publication/update to make the next hook mount fetch
- * fresh data instead of waiting for the short cache TTL.
+ * Call after a directory publication/update to refresh every mounted directory
+ * surface immediately. A generation counter prevents an older in-flight read
+ * from repopulating the cache after invalidation.
  */
 export function invalidateDirectoryToolsCache() {
+  publishedCacheVersion += 1;
   publishedCache = null;
+  publishedRequest = null;
+  directoryListeners.forEach(listener => listener());
 }
 
 export function useDirectoryTools() {
@@ -183,18 +195,23 @@ export function useDirectoryTools() {
       return;
     }
 
-    // Show stale data immediately while a single shared refresh is in flight.
-    setPublished(getCachedPublishedTools());
-    setLoading(!isPublishedCacheFresh());
+    const refresh = () => {
+      // Keep the current list visible while a shared refresh is in flight.
+      setPublished(getCachedPublishedTools());
+      setLoading(!isPublishedCacheFresh());
+      loadPublishedTools().then((tools) => {
+        if (!active) return;
+        setPublished(tools);
+        setLoading(false);
+      });
+    };
 
-    loadPublishedTools().then((tools) => {
-      if (!active) return;
-      setPublished(tools);
-      setLoading(false);
-    });
+    directoryListeners.add(refresh);
+    refresh();
 
     return () => {
       active = false;
+      directoryListeners.delete(refresh);
     };
   }, []);
 
