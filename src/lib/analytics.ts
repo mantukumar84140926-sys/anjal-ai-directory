@@ -24,15 +24,26 @@ export async function track(event: string, toolSlug?: string, metadata: Record<s
   }
 }
 
+let lastTrackedPagePath = "";
+
 export function trackPageView() {
+  const pagePath = `${window.location.pathname}${window.location.search}`;
+  if (lastTrackedPagePath === pagePath) return;
+  lastTrackedPagePath = pagePath;
+
   if (typeof window.gtag === "function") {
     window.gtag("event", "page_view", {
       page_title: document.title,
       page_location: window.location.href,
-      page_path: `${window.location.pathname}${window.location.search}`,
+      page_path: pagePath,
     });
   }
-  void track("page_view");
+  const sendDatabaseEvent = () => { void track("page_view"); };
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(sendDatabaseEvent, { timeout: 2500 });
+  } else {
+    window.setTimeout(sendDatabaseEvent, 300);
+  }
 }
 
 export function trackToolView(slug: string) {
