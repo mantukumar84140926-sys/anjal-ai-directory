@@ -11,6 +11,26 @@ const headersFor = (origin: string | null) => ({
 const respond = (body: unknown, status: number, origin: string | null) =>
   new Response(JSON.stringify(body), { status, headers: { ...headersFor(origin), "Content-Type": "application/json" } });
 
+function isPublicIp(address: string): boolean {
+  const ip = address.toLowerCase().replace(/^\\[|\\]$/g, "");
+  if (ip.includes(":")) {
+    const normalized = ip.split("%")[0];
+    return !(normalized === "::" || normalized === "::1" || normalized.startsWith("fc") || normalized.startsWith("fd") || normalized.startsWith("fe8") || normalized.startsWith("fe9") || normalized.startsWith("fea") || normalized.startsWith("feb") || normalized.startsWith("ff") || normalized.startsWith("::ffff:"));
+  }
+  const parts = ip.split(".").map(Number);
+  if (parts.length !== 4 || parts.some(part => !Number.isInteger(part) || part < 0 || part > 255)) return false;
+  const [a, b] = parts;
+  return !(a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+    (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19)) || (a === 198 && b === 51) ||
+    (a === 203 && b === 0));
+}
+async function assertPublicHost(host: string) {
+  const records = await Promise.allSettled([Deno.resolveDns(host, "A"), Deno.resolveDns(host, "AAAA")]);
+  const addresses = records.flatMap(result => result.status === "fulfilled" ? result.value : []);
+  if (!addresses.length || addresses.some(address => !isPublicIp(address))) throw new Error("Official site host did not resolve exclusively to public IP addresses.");
+}
+
 function safeOfficialUrl(raw: string): URL | null {
   try {
     const url = new URL(raw);
@@ -65,6 +85,7 @@ async function inspectOfficialHomepage(raw: string) {
   let url = safeOfficialUrl(raw);
   if (!url) throw new Error("Official URL failed HTTPS/public-host validation.");
   for (let attempt = 0; attempt < 3; attempt++) {
+    await assertPublicHost(url.hostname);
     const response = await fetch(url, {
       redirect: "manual",
       headers: { "User-Agent": "AnjalAI-ToolDoctor/1.0 (+https://anjal-ai-directory.vercel.app)", Accept: "text/html,application/xhtml+xml" },
@@ -75,6 +96,7 @@ async function inspectOfficialHomepage(raw: string) {
       if (!location) throw new Error("Official site redirected without a location header.");
       const next = safeOfficialUrl(new URL(location, url).toString());
       if (!next || next.hostname.toLowerCase() !== url.hostname.toLowerCase()) throw new Error("Cross-host or unsafe redirect blocked.");
+      await assertPublicHost(next.hostname);
       url = next; continue;
     }
     if (!response.ok) throw new Error(`Official homepage returned HTTP ${response.status}.`);
