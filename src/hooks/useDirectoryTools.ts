@@ -6,9 +6,9 @@ const normalizeToolName = (value: string) => value.toLowerCase().replace(/[^a-z0
 const normalizeToolWebsiteIdentity = (value: string) => {
   try {
     const url = new URL(value);
-    return url.hostname.replace(/^www\\./i, "").toLowerCase() + url.pathname.replace(/\\/+$/, "").toLowerCase();
+    return url.hostname.replace(/^www\./i, "").toLowerCase() + url.pathname.replace(/\/+$/, "").toLowerCase();
   } catch {
-    return value.toLowerCase().trim().replace(/\\/+$/, "");
+    return value.toLowerCase().trim().replace(/\/+$/, "");
   }
 };
 
