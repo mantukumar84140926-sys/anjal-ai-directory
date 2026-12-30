@@ -74,8 +74,6 @@ export function rankTools(query: string, catalog: Tool[]): Tool[] {
       const tags = tool.tags.map(normalize);
       const features = tool.features.map(normalize);
       const description = normalize(tool.description);
-  const pricing = normalize(tool.pricingType);
-  const platforms = tool.platforms.map(normalize);
       const pricing = normalize(tool.pricingType);
       const platforms = tool.platforms.map(normalize);
       const haystack = [name, ...categories, ...tags, ...features, ...platforms, pricing, description].join(" ");
@@ -129,6 +127,7 @@ export function explainToolMatch(query: string, tool: Tool): string[] {
   const name = normalize(tool.name);
   const categories = tool.categories.map(normalize);
   const description = normalize(tool.description);
+  const pricing = normalize(tool.pricingType);
   if (name.includes(q)) reasons.push("Tool name matches your search");
   const categoryMatches = tool.categories.filter(category => words.some(word => normalize(category).includes(word)));
   if (categoryMatches.length) reasons.push("Category: " + categoryMatches.slice(0, 2).join(", "));
