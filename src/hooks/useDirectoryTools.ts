@@ -165,7 +165,7 @@ function loadPublishedTools(): Promise<Tool[]> {
         .order("published_at", { ascending: false })
         .limit(500)
         .then(({ data, error }) => {
-          if (error || !data) return getCachedPublishedTools();
+          if (error || !data) return base.generatedPublishedTools;
           const tools = [
             ...(data as PublishedRow[]).map(toTool).filter((tool): tool is Tool => Boolean(tool)),
             ...base.generatedPublishedTools,
@@ -176,7 +176,10 @@ function loadPublishedTools(): Promise<Tool[]> {
           return tools;
         });
     })
-    .catch(() => getCachedPublishedTools())
+    .catch(async () => {
+      try { return (await loadDirectoryBase()).generatedPublishedTools; }
+      catch { return getCachedPublishedTools(); }
+    })
     .finally(() => {
       if (publishedRequest?.promise === request) publishedRequest = null;
     });
