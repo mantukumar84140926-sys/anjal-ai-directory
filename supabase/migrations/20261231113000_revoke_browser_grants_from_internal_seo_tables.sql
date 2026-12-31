@@ -35,5 +35,5 @@ TO service_role;
 -- No browser-side callers were found; Edge Functions use service_role.
 REVOKE USAGE ON SCHEMA net FROM PUBLIC, anon, authenticated;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA net FROM PUBLIC, anon, authenticated;
-GRANT USAGE ON SCHEMA net TO service_role, postgres;
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA net TO service_role, postgres;
+GRANT USAGE ON SCHEMA net TO service_role, postgres, supabase_functions_admin;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA net TO service_role, postgres, supabase_functions_admin;
