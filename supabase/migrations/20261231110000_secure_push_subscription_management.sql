@@ -1,0 +1,53 @@
+-- Protect push subscription management with a browser-held capability token.
+-- Only a SHA-256 hash is stored; the raw token remains in the subscriber's browser.
+ALTER TABLE public.push_subscriptions
+  ADD COLUMN IF NOT EXISTS management_token_hash text;
+
+CREATE TABLE IF NOT EXISTS public.push_subscription_rate_limits (
+  key_hash text NOT NULL,
+  action text NOT NULL,
+  window_started_at timestamptz NOT NULL DEFAULT now(),
+  request_count integer NOT NULL DEFAULT 1,
+  PRIMARY KEY (key_hash, action)
+);
+ALTER TABLE public.push_subscription_rate_limits ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.push_subscription_rate_limits FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.push_subscription_rate_limits TO service_role;
+
+CREATE OR REPLACE FUNCTION public.consume_push_subscription_rate_limit(
+  p_key_hash text,
+  p_action text
+) RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  v_count integer;
+  v_limit integer;
+BEGIN
+  IF p_key_hash IS NULL OR length(p_key_hash) <> 64 OR p_action NOT IN ('config', 'status', 'subscribe', 'unsubscribe') THEN
+    RETURN false;
+  END IF;
+  v_limit := CASE p_action
+    WHEN 'config' THEN 30
+    WHEN 'status' THEN 30
+    ELSE 8
+  END;
+  INSERT INTO public.push_subscription_rate_limits(key_hash, action, window_started_at, request_count)
+  VALUES (p_key_hash, p_action, now(), 1)
+  ON CONFLICT (key_hash, action) DO UPDATE
+    SET request_count = CASE
+          WHEN public.push_subscription_rate_limits.window_started_at < now() - interval '1 minute' THEN 1
+          ELSE public.push_subscription_rate_limits.request_count + 1
+        END,
+        window_started_at = CASE
+          WHEN public.push_subscription_rate_limits.window_started_at < now() - interval '1 minute' THEN now()
+          ELSE public.push_subscription_rate_limits.window_started_at
+        END
+  RETURNING request_count INTO v_count;
+  RETURN v_count <= v_limit;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.consume_push_subscription_rate_limit(text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.consume_push_subscription_rate_limit(text, text) TO service_role;
