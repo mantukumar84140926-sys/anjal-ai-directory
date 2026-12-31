@@ -41,6 +41,8 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Resolve Supabase Edge runtime type dependency
+        run: deno cache --config supabase/functions/seo-autopilot-audit/deno.json npm:openai@^4.52.5
       - name: Type-check SEO workers
         run: |
           deno check --config supabase/functions/seo-competitor-gap-research/deno.json supabase/functions/seo-competitor-gap-research/index.ts
