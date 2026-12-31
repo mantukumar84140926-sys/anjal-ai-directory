@@ -24,8 +24,8 @@ async function readManagementToken(endpoint: string): Promise<string | null> {
   try { return localStorage.getItem(await endpointStorageKey(endpoint)); } catch { return null; }
 }
 
-async function saveManagementToken(endpoint: string, token: string): Promise<void> {
-  try { localStorage.setItem(await endpointStorageKey(endpoint), token); } catch { /* browser storage may be disabled */ }
+async function saveManagementToken(endpoint: string, token: string): Promise<boolean> {
+  try { localStorage.setItem(await endpointStorageKey(endpoint), token); return true; } catch { return false; }
 }
 
 async function clearManagementToken(endpoint: string): Promise<void> {
@@ -131,7 +131,13 @@ export function PushNotifications() {
         await subscription.unsubscribe();
         throw error;
       }
-      await saveManagementToken(subscription.endpoint, managementToken);
+      if (!(await saveManagementToken(subscription.endpoint, managementToken))) {
+        await supabase.functions.invoke("push-subscriptions", {
+          body: { action: "unsubscribe", endpoint: subscription.endpoint, managementToken },
+        });
+        await subscription.unsubscribe();
+        throw new Error("Browser storage is disabled, so secure notification management could not be saved. Enable site storage and try again.");
+      }
       setEnabled(true);
       setMessage("You're subscribed. We'll notify you when a new AI tool is verified and published.");
     } catch (error) {
