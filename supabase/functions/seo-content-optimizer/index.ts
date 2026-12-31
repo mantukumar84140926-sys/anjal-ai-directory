@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { constantTimeEqual } from "../_shared/push-security.ts";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-autopilot-secret","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
 const ORIGIN="https://anjal-ai-directory.vercel.app";
@@ -31,7 +32,7 @@ Deno.serve(async(req:Request)=>{
  if(ce||!cfg?.secret_hash)return json({error:"Auth configuration unavailable"},503);
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(supplied));
  const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
- if(hash!==cfg.secret_hash)return json({error:"Unauthorized"},401);
+ if (!constantTimeEqual(hash, cfg.secret_hash))return json({error:"Unauthorized"},401);
  const since=new Date(Date.now()-28*86400000).toISOString().slice(0,10);
  const {data:rows,error:qe}=await db.from("gsc_search_analytics_daily").select("page_url,search_query,impressions,clicks,position,data_date").gte("data_date",since).limit(5000);
  if(qe)return json({error:qe.message},500);
