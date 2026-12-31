@@ -1,3 +1,10 @@
+DROP POLICY IF EXISTS deny_browser_access ON public.push_subscription_rate_limits;
+CREATE POLICY deny_browser_access
+  ON public.push_subscription_rate_limits
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+
 -- These are backend-only state tables. Explicit deny policies document the
 -- intended browser boundary and make the RLS posture visible to security audits.
 DROP POLICY IF EXISTS deny_browser_access ON public.ai_tool_publish_notification_outbox;
