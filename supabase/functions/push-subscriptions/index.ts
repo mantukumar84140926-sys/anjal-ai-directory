@@ -40,8 +40,26 @@ Deno.serve(async (req: Request) => {
   if (!url || !serviceKey) return json({ error: "Push service is not configured" }, 503);
 
   try {
-    const raw = await req.text();
-    if (raw.length > 16_384) return json({ error: "Request too large" }, 413);
+    if (!req.body) return json({ error: "Request body required" }, 400);
+    const reader = req.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 16_384) {
+        await reader.cancel();
+        return json({ error: "Request too large" }, 413);
+      }
+      chunks.push(value);
+    }
+    const raw = new TextDecoder().decode(
+      chunks.reduce((buffer, chunk) => {
+        const next = new Uint8Array(buffer.length + chunk.length);
+        next.set(buffer); next.set(chunk, buffer.length); return next;
+      }, new Uint8Array()),
+    );
     const body = JSON.parse(raw);
     const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
     const action = body?.action;
@@ -69,8 +87,10 @@ Deno.serve(async (req: Request) => {
     if (action === "subscribe") {
       const sub = body.subscription;
       if (!sub?.keys || typeof sub.keys.p256dh !== "string" || sub.keys.p256dh.length < 80 ||
-          sub.keys.p256dh.length > 100 || typeof sub.keys.auth !== "string" ||
-          sub.keys.auth.length < 20 || sub.keys.auth.length > 30 || !validToken(body.managementToken)) {
+          sub.keys.p256dh.length > 100 || !/^[A-Za-z0-9_-]+$/.test(sub.keys.p256dh) ||
+          typeof sub.keys.auth !== "string" || sub.keys.auth.length < 20 ||
+          sub.keys.auth.length > 30 || !/^[A-Za-z0-9_-]+$/.test(sub.keys.auth) ||
+          !validToken(body.managementToken)) {
         return json({ error: "Invalid push subscription" }, 400);
       }
       const timezone = typeof body.timezone === "string" && body.timezone.length <= 80
