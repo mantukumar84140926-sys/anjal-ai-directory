@@ -92,8 +92,9 @@ async function readTextLimited(response: Response, maxBytes: number): Promise<st
 }
 
 async function fetchSameSite(rawUrl: string, maxBytes = MAX_HTML_BYTES): Promise<{ ok: boolean; status: number; url: string; html: string; error?: string }> {
-  let current = sameSiteUrl(rawUrl);
-  if (!current) return { ok: false, status: 0, url: rawUrl, html: "", error: "URL is outside the audited site" };
+  const initialUrl = sameSiteUrl(rawUrl);
+  if (!initialUrl) return { ok: false, status: 0, url: rawUrl, html: "", error: "URL is outside the audited site" };
+  let current: URL = initialUrl;
   for (let attempt = 0; attempt < 4; attempt++) {
     let response: Response;
     try {
@@ -107,7 +108,7 @@ async function fetchSameSite(rawUrl: string, maxBytes = MAX_HTML_BYTES): Promise
     }
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
-      const next = location ? sameSiteUrl(location, current.toString()) : null;
+      const next: URL | null = location ? sameSiteUrl(location, current.toString()) : null;
       if (!next) return { ok: false, status: response.status, url: current.toString(), html: "", error: "Redirect leaves the canonical site origin" };
       current = next;
       continue;
