@@ -96,10 +96,16 @@ Deno.serve(async (req: Request) => {
       const timezone = typeof body.timezone === "string" && body.timezone.length <= 80
         ? body.timezone : "Asia/Kolkata";
       const tokenHash = await sha256(body.managementToken);
-      const { error } = await admin.from("push_subscriptions").upsert({
+      // Never replace an existing endpoint's management token without proving
+      // possession of its current token. A blind upsert would let anyone who
+      // learns an endpoint take over its unsubscribe/status capability.
+      const { error } = await admin.from("push_subscriptions").insert({
         endpoint: sub.endpoint, subscription: sub, timezone, enabled: true,
         management_token_hash: tokenHash, updated_at: new Date().toISOString(),
-      }, { onConflict: "endpoint" });
+      });
+      if (error?.code === "23505") {
+        return json({ error: "This push endpoint is already registered. Verify or remove its existing subscription first." }, 409);
+      }
       if (error) throw error;
       return json({ ok: true });
     }
