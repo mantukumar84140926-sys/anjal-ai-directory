@@ -14,4 +14,5 @@
 2. Deploy the updated Edge Function and client together (or deploy the function first; it remains compatible with current subscribe requests only after the client update, so use a coordinated release).
 3. Verify subscribe, status, authorized unsubscribe, unauthorized unsubscribe, oversized body, and rate-limit behavior on a preview/test subscription.
 4. Do not delete existing subscription rows in bulk; unsupported legacy endpoints are removed only when encountered by the delivery worker. Other stale legacy rows should be cleaned only after confirming delivery behavior.
-5. Deno unit tests cover allowed/blocked push hosts and proxy-IP spoofing; CI type-checks both affected Edge Functions.
+5. Deno unit tests cover allowed/blocked push hosts, proxy-IP spoofing, and constant-time hash comparison; CI type-checks both affected Edge Functions.
+- Subscribe validates the exact endpoint stored in the subscription payload (not a separate caller-supplied URL). Legacy rows without a management token are disabled by the staged migration so users must resubscribe to regain managed alerts.
