@@ -29,6 +29,7 @@ on:
       - "supabase/functions/gsc-search-analytics-sync/**"
       - "supabase/functions/gsc-url-inspection-sync/**"
       - "supabase/functions/send-daily-push/**"
+      - "supabase/functions/gsc-connection-test/**"
       - "supabase/functions/_shared/push-security.*"
       - "supabase/migrations/**"
       - ".github/workflows/seo-autopilot-check.yml"
