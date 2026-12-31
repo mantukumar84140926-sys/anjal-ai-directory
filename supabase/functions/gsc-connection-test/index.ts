@@ -1,4 +1,3 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const ADMIN_EMAIL = "mantukumar84140926@gmail.com";
 const ALLOWED_ORIGIN = "https://anjal-ai-directory.vercel.app";
