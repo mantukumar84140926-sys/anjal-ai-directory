@@ -36,6 +36,7 @@ export function PushNotifications() {
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(true);
+  const [needsRecovery, setNeedsRecovery] = useState(false);
   const [message, setMessage] = useState("");
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
 
@@ -61,7 +62,8 @@ export function PushNotifications() {
       if (!token) {
         if (alive) {
           setEnabled(false);
-          setMessage("Your browser has an older notification subscription. Remove this site's subscription in Chrome site settings, then enable Anjal AI alerts again.");
+          setNeedsRecovery(true);
+          setMessage("An older or different push subscription is using this browser. You can replace it here; alerts from the other service may stop.");
         }
         return;
       }
@@ -77,6 +79,37 @@ export function PushNotifications() {
     return () => { alive = false; };
   }, []);
 
+  const recoverSubscription = async () => {
+    if (busy || !backendConfigured || !supabase) return;
+    setBusy(true); setMessage("");
+    try {
+      const registration = await navigator.serviceWorker.register("/sw.js");
+      const existing = await registration.pushManager.getSubscription();
+      if (existing) {
+        const token = await readManagementToken(existing.endpoint);
+        if (token) {
+          await supabase.functions.invoke("push-subscriptions", { body: { action: "unsubscribe", endpoint: existing.endpoint, managementToken: token } });
+          await clearManagementToken(existing.endpoint);
+        }
+        if (!(await existing.unsubscribe())) throw new Error("Chrome could not remove the old subscription. Try again.");
+      }
+      const permissionResult = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+      setPermission(permissionResult);
+      if (permissionResult !== "granted") throw new Error("Allow notifications in Chrome to finish enabling Anjal AI alerts.");
+      const { data: config, error: configError } = await supabase.functions.invoke("push-subscriptions", { body: { action: "config" } });
+      if (configError || !config?.vapidPublicKey) throw new Error("Could not load notification settings.");
+      const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeVapidKey(config.vapidPublicKey) });
+      const managementToken = randomManagementToken();
+      const { error } = await supabase.functions.invoke("push-subscriptions", { body: { action: "subscribe", subscription: subscription.toJSON(), managementToken, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata" } });
+      if (error) { await subscription.unsubscribe(); throw error; }
+      if (!(await saveManagementToken(subscription.endpoint, managementToken))) {
+        await supabase.functions.invoke("push-subscriptions", { body: { action: "unsubscribe", endpoint: subscription.endpoint, managementToken } });
+        await subscription.unsubscribe(); throw new Error("Browser storage is disabled. Enable site storage and try again.");
+      }
+      setNeedsRecovery(false); setEnabled(true); setMessage("Anjal AI alerts are now enabled on this browser.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not replace the old subscription."); }
+    finally { setBusy(false); }
+  };
   const toggle = async () => {
     if (busy) return;
     setBusy(true);
@@ -93,7 +126,8 @@ export function PushNotifications() {
       if (existing) {
         const token = await readManagementToken(existing.endpoint);
         if (!token) {
-          throw new Error("This browser has an older or another provider's push subscription. Remove this site's existing subscription in Chrome site settings, then enable Anjal AI alerts again.");
+          setNeedsRecovery(true);
+          throw new Error("An older or different push subscription was found. Use the Replace old subscription button below.");
         }
         const { data, error: statusError } = await supabase.functions.invoke("push-subscriptions", {
           body: { action: "status", endpoint: existing.endpoint, managementToken: token },
@@ -176,6 +210,7 @@ export function PushNotifications() {
           : "Allow notifications and we'll tell you whenever a newly verified AI tool is published."}</p>
       </div>
     </div>
+    {needsRecovery && <button type="button" onClick={recoverSubscription} disabled={busy || checking || permission === "unsupported"} className="mt-4 w-full rounded-xl border border-amber-500 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900 disabled:opacity-60">Replace old subscription and enable Anjal AI</button>}
     <button type="button" onClick={toggle} disabled={busy || checking || permission === "unsupported"}
       className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition disabled:cursor-wait disabled:opacity-60 ${enabled ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-surface-dark dark:text-slate-200" : "bg-teal text-white hover:bg-teal-700"}`}>
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}
