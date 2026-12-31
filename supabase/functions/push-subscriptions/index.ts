@@ -9,64 +9,97 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
+const encoder = new TextEncoder();
+
+async function sha256(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+function validEndpoint(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 2048) return false;
+  try { return new URL(value).protocol === "https:"; } catch { return false; }
+}
+function validToken(value: unknown): value is string {
+  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const length = Number(req.headers.get("content-length") || 0);
+  if (length > 16_384) return json({ error: "Request too large" }, 413);
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !serviceKey) return json({ error: "Push service is not configured" }, 503);
 
   try {
-    const body = await req.json();
+    const raw = await req.text();
+    if (raw.length > 16_384) return json({ error: "Request too large" }, 413);
+    const body = JSON.parse(raw);
     const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+    const action = body?.action;
+    if (!["config", "status", "subscribe", "unsubscribe"].includes(action)) {
+      return json({ error: "Unknown action" }, 400);
+    }
+    const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+      || req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "unknown";
+    const rateKey = await sha256(forwarded);
+    const { data: allowed, error: rateError } = await admin.rpc("consume_push_subscription_rate_limit", {
+      p_key_hash: rateKey, p_action: action,
+    });
+    if (rateError) throw rateError;
+    if (allowed !== true) return json({ error: "Too many requests. Please wait and try again." }, 429);
 
-    if (body.action === "config") {
+    if (action === "config") {
       const { data, error } = await admin.rpc("get_push_runtime_config");
       if (error || !data?.vapid_public_key) return json({ error: "Push notifications are not configured" }, 503);
       return json({ vapidPublicKey: data.vapid_public_key });
     }
-
-    if (body.action === "status") {
-      if (typeof body.endpoint !== "string" || !body.endpoint.startsWith("https://")) {
-        return json({ error: "Invalid endpoint" }, 400);
-      }
-      const { data, error } = await admin.from("push_subscriptions")
-        .select("endpoint")
-        .eq("endpoint", body.endpoint)
-        .eq("enabled", true)
-        .maybeSingle();
-      if (error) throw error;
-      return json({ subscribed: Boolean(data) });
+    if (!validEndpoint(body.endpoint ?? body.subscription?.endpoint)) {
+      return json({ error: "Invalid endpoint" }, 400);
     }
 
-    if (body.action === "subscribe") {
+    if (action === "subscribe") {
       const sub = body.subscription;
-      if (!sub?.endpoint || typeof sub.endpoint !== "string" ||
-          !sub.endpoint.startsWith("https://") || !sub.keys?.p256dh || !sub.keys?.auth) {
+      if (!sub?.keys || typeof sub.keys.p256dh !== "string" || sub.keys.p256dh.length < 80 ||
+          sub.keys.p256dh.length > 100 || typeof sub.keys.auth !== "string" ||
+          sub.keys.auth.length < 20 || sub.keys.auth.length > 30 || !validToken(body.managementToken)) {
         return json({ error: "Invalid push subscription" }, 400);
       }
       const timezone = typeof body.timezone === "string" && body.timezone.length <= 80
         ? body.timezone : "Asia/Kolkata";
+      const tokenHash = await sha256(body.managementToken);
       const { error } = await admin.from("push_subscriptions").upsert({
         endpoint: sub.endpoint, subscription: sub, timezone, enabled: true,
-        updated_at: new Date().toISOString(),
+        management_token_hash: tokenHash, updated_at: new Date().toISOString(),
       }, { onConflict: "endpoint" });
       if (error) throw error;
       return json({ ok: true });
     }
 
-    if (body.action === "unsubscribe") {
-      if (typeof body.endpoint !== "string" || !body.endpoint.startsWith("https://")) {
-        return json({ error: "Invalid endpoint" }, 400);
-      }
-      const { error } = await admin.from("push_subscriptions").delete().eq("endpoint", body.endpoint);
-      if (error) throw error;
-      return json({ ok: true });
+    if (!validToken(body.managementToken)) return json({ error: "Subscription authorization failed" }, 403);
+    const tokenHash = await sha256(body.managementToken);
+    const { data, error } = await admin.from("push_subscriptions")
+      .select("management_token_hash")
+      .eq("endpoint", body.endpoint)
+      .eq("enabled", true)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data?.management_token_hash || !constantTimeEqual(data.management_token_hash, tokenHash)) {
+      return json({ error: "Subscription authorization failed" }, 403);
     }
-
-    return json({ error: "Unknown action" }, 400);
+    if (action === "status") return json({ subscribed: true });
+    const { error: deleteError } = await admin.from("push_subscriptions")
+      .delete().eq("endpoint", body.endpoint).eq("management_token_hash", tokenHash);
+    if (deleteError) throw deleteError;
+    return json({ ok: true });
   } catch (error) {
     console.error("push-subscriptions error", error);
     return json({ error: "Could not update notification subscription" }, 500);
