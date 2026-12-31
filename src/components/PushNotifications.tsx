@@ -35,17 +35,22 @@ async function clearManagementToken(endpoint: string): Promise<void> {
 export function PushNotifications() {
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(true);
   const [message, setMessage] = useState("");
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
 
   useEffect(() => {
+    let alive = true;
     if (!( "Notification" in window)) {
       setPermission("unsupported");
-      return;
+      setChecking(false);
+      return () => { alive = false; };
     }
     setPermission(Notification.permission);
-    if (!( "serviceWorker" in navigator) || !backendConfigured || !supabase) return;
-    let alive = true;
+    if (!( "serviceWorker" in navigator) || !backendConfigured || !supabase) {
+      setChecking(false);
+      return () => { alive = false; };
+    }
     navigator.serviceWorker.getRegistration().then(async (registration) => {
       const subscription = await registration?.pushManager.getSubscription();
       if (!subscription || !supabase) {
@@ -63,6 +68,8 @@ export function PushNotifications() {
       if (alive) setEnabled(!error && data?.subscribed === true);
     }).catch(() => {
       if (alive) setEnabled(false);
+    }).finally(() => {
+      if (alive) setChecking(false);
     });
     return () => { alive = false; };
   }, []);
@@ -157,10 +164,10 @@ export function PushNotifications() {
           : "Allow notifications and we'll tell you whenever a newly verified AI tool is published."}</p>
       </div>
     </div>
-    <button type="button" onClick={toggle} disabled={busy || permission === "unsupported"}
+    <button type="button" onClick={toggle} disabled={busy || checking || permission === "unsupported"}
       className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition disabled:cursor-wait disabled:opacity-60 ${enabled ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-surface-dark dark:text-slate-200" : "bg-teal text-white hover:bg-teal-700"}`}>
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}
-      {busy ? "Please wait..." : enabled ? "Turn off notifications" : permission === "denied" ? "Enable in browser settings" : "Allow notifications"}
+      {checking ? "Checking notification status..." : busy ? "Please wait..." : enabled ? "Turn off notifications" : permission === "denied" ? "Enable in browser settings" : "Allow notifications"}
     </button>
     {!enabled && permission === "denied" && <p className="mt-2 text-xs leading-5 text-amber-700 dark:text-amber-300">Notifications are blocked. Open Chrome site settings, select Notifications, then choose Allow.</p>}
     {permission === "unsupported" && <p className="mt-2 text-xs text-slate">Open this website in Chrome to enable alerts.</p>}
