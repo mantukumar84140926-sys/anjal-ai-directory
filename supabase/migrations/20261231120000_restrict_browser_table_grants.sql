@@ -1,3 +1,13 @@
+-- Stop future postgres-owned public objects from inheriting broad browser
+-- privileges. New app tables/functions must receive explicit least-privilege
+-- grants in their own migrations.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON TABLES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;
+
 -- Remove broad default/browser grants and regrant only what the current
 -- public application paths require. RLS remains the row-level boundary.
 REVOKE ALL ON TABLE
