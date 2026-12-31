@@ -10,7 +10,7 @@ on:
   push:
     branches:
       - main
-      - feature/ai-autopilot-foundation
+      - feature/ai-autopilot-foundation\n      - security/hardening-audit-dec-2026
     paths:
       - "supabase/functions/ai-tool-autopilot-discover/**"
       - "supabase/functions/ai-tool-autopilot-verify/**"
