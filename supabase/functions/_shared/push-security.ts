@@ -3,7 +3,7 @@ export function isAllowedPushEndpoint(raw: unknown): raw is string {
   try {
     const url = new URL(raw);
     if (url.protocol !== "https:" || url.username || url.password ||
-        (url.port && url.port !== "443") || url.pathname.length < 8) return false;
+        (url.port && url.port !== "443") || url.pathname.length < 2) return false;
     const host = url.hostname.toLowerCase();
     return host === "fcm.googleapis.com" ||
       host === "updates.push.services.mozilla.com" ||
