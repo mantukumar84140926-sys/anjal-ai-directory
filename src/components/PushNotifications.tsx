@@ -147,22 +147,22 @@ export function PushNotifications() {
     }
   };
 
-  if (enabled) return null;
-
   return <div className="fixed bottom-4 left-4 right-4 z-[100] mx-auto max-w-xl rounded-2xl border-2 border-teal/40 bg-white p-4 shadow-2xl dark:border-teal/50 dark:bg-surface-dark sm:p-5">
     <div className="flex items-start gap-3">
       <span className="rounded-xl bg-teal/10 p-2.5 text-teal"><Bell className="h-6 w-6" /></span>
       <div className="min-w-0 flex-1">
-        <p className="text-base font-bold">Get new AI tool alerts</p>
-        <p className="mt-1 text-xs leading-5 text-slate">Allow notifications and we'll tell you whenever a newly verified AI tool is published. You can turn this off anytime.</p>
+        <p className="text-base font-bold">{enabled ? "AI tool alerts are on" : "Get new AI tool alerts"}</p>
+        <p className="mt-1 text-xs leading-5 text-slate">{enabled
+          ? "You'll be notified when a newly verified AI tool is published. You can turn alerts off here."
+          : "Allow notifications and we'll tell you whenever a newly verified AI tool is published."}</p>
       </div>
     </div>
     <button type="button" onClick={toggle} disabled={busy || permission === "unsupported"}
-      className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal px-4 py-3 text-sm font-bold text-white transition hover:bg-teal-700 disabled:cursor-wait disabled:opacity-60">
+      className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition disabled:cursor-wait disabled:opacity-60 ${enabled ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-surface-dark dark:text-slate-200" : "bg-teal text-white hover:bg-teal-700"}`}>
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}
-      {busy ? "Please wait..." : permission === "denied" ? "Enable in browser settings" : "Allow notifications"}
+      {busy ? "Please wait..." : enabled ? "Turn off notifications" : permission === "denied" ? "Enable in browser settings" : "Allow notifications"}
     </button>
-    {permission === "denied" && <p className="mt-2 text-xs leading-5 text-amber-700 dark:text-amber-300">Notifications are blocked for this site. Open Chrome site settings, select Notifications, then choose Allow.</p>}
+    {!enabled && permission === "denied" && <p className="mt-2 text-xs leading-5 text-amber-700 dark:text-amber-300">Notifications are blocked. Open Chrome site settings, select Notifications, then choose Allow.</p>}
     {permission === "unsupported" && <p className="mt-2 text-xs text-slate">Open this website in Chrome to enable alerts.</p>}
     {message && <p role="status" aria-live="polite" className="mt-3 text-xs leading-5 text-slate">{message}</p>}
   </div>;
