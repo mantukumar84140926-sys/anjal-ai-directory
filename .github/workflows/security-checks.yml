@@ -3,7 +3,7 @@ name: Security checks
 on:
   pull_request:
   push:
-    branches: [main, master, feature/all-plus-roadmap-phase0]
+    branches: [main, master, feature/all-plus-roadmap-phase0, security/hardening-audit-dec-2026]
   schedule:
     - cron: "23 4 * * 1"
   workflow_dispatch:
