@@ -23,6 +23,20 @@ function allowedHttpsUrl(raw: string): URL | null {
   } catch { return null; }
 }
 
+function isAllowedPushEndpoint(raw: unknown): raw is string {
+  if (typeof raw !== "string" || raw.length > 2048) return false;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.username || url.password ||
+        (url.port && url.port !== "443") || url.pathname.length < 8) return false;
+    const host = url.hostname.toLowerCase();
+    return host === "fcm.googleapis.com" ||
+      host === "updates.push.services.mozilla.com" ||
+      host === "web.push.apple.com" ||
+      host.endsWith(".notify.windows.com");
+  } catch { return false; }
+}
+
 function decodeHtml(value: string): string {
   return value.replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
@@ -345,6 +359,12 @@ async function deliverPendingToolNotifications(supabase: any) {
       });
       let failed = 0;
       for (const row of subscriptions) {
+        // Old rows may predate strict host validation. Never let web-push make
+        // a server-side request to an arbitrary endpoint stored in the DB.
+        if (!isAllowedPushEndpoint(row.subscription?.endpoint)) {
+          await supabase.from("push_subscriptions").delete().eq("id", row.id);
+          continue;
+        }
         try {
           await webpush.sendNotification(row.subscription, payload);
         } catch (error) {
