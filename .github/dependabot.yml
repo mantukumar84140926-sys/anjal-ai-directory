@@ -8,6 +8,7 @@ updates:
     open-pull-requests-limit: 5
   - package-ecosystem: github-actions
     directory: /
+    target-branch: feature/all-plus-roadmap-phase0
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
