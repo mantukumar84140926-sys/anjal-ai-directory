@@ -1,77 +1,55 @@
 # Anjal AI security audit — 31 Dec 2026
 
-## Scope and safety
-Read-only review of the connected Supabase project, deployed Edge Function source, and GitHub repository branch `feature/all-plus-roadmap-phase0`. No production database grants, RLS policies, Auth settings, or Edge Functions were changed. No secrets were read or copied.
+## Scope and release state
+- Audited the live Supabase project, all 14 deployed Edge Functions, GitHub source, and Vercel preview.
+- Six database migrations have now been applied to production and their repository filenames aligned with the recorded migration versions.
+- The new Edge Function source and Vercel app changes are still staged in PR #116; no Edge Functions have been redeployed and the Vercel production app has not yet been updated.
+- No secret values were read or copied. Supabase Auth settings were not changed.
 
-## Findings
+## Database and RLS — applied and verified
+- Read-only catalog audit after rollout confirms **25/25 public base tables have RLS enabled**; zero public base tables have RLS disabled.
+- The 14 backend-only tables that previously had RLS enabled but no policies now have explicit `USING (false)` / `WITH CHECK (false)` deny policies. The new push rate-limit table also has an explicit deny policy.
+- Removed broad browser grants, including `TRUNCATE` and `MAINTAIN`, from 11 internal SEO/GSC tables and from public insert-only tables. The internal tables now have no `anon` or `authenticated` table privileges.
+- Restored the exact browser grants required by existing app policies: published directory SELECT; public form/analytics INSERT only; owner-scoped favorites SELECT/INSERT/DELETE; reviews SELECT plus authenticated INSERT/UPDATE/DELETE; and owner-scoped preferences SELECT/INSERT/UPDATE.
+- Removed `postgres`-owned default table, sequence and function privileges for `anon`/`authenticated` in `public`, preventing future application objects from inheriting broad browser grants.
+- Post-migration privilege checks confirm browser roles have no `TRUNCATE` or `MAINTAIN` on the audited application tables.
+- Six applied migration versions: `20261231060448`, `20261231060556`, `20261231060629`, `20261231060651`, `20261231060715`, and `20261231060738`.
+- Supabase security advisor no longer reports the previous RLS-enabled/no-policy findings. Only two security warnings remain: `pg_net` installed in `public`, and Auth leaked-password protection disabled.
 
-### High priority — browser-facing table grants are broader than the intended RLS access model
-The public schema has 14 tables with RLS enabled. Several operational tables have no policies but still retain broad table grants to `anon` and `authenticated`. RLS currently denies row access when no policy exists, but the grants are unnecessary attack surface and can cause unsafe exposure if RLS is later disabled or a permissive policy is added.
+## Public forms and analytics
+- Public insert policies now restrict event names to `page_view`, `tool_view`, and `tool_click`, metadata to object JSON up to 4 KB, and cap form field lengths.
+- Claim and Submit UI payloads were corrected to match the live schema (`name/email/role` for claims and `email` for submissions). These frontend fixes remain in PR #116 until Vercel production deployment.
 
-Tables with no policies and broad grants observed:
-- `gsc_search_analytics_daily`
-- `gsc_url_inspection_cursor`
-- `gsc_url_inspection_status`
-- `seo_autopilot_daily_reports`
-- `seo_autopilot_recommendations`
-- `seo_competitor_pages`
-- `seo_competitor_sources`
-- `seo_content_change_proposals`
-- `seo_internal_link_proposals`
-- `seo_release_backups`
-- `seo_sitemap_submission_log`
+## Push subscriptions — database portion applied; function/client pending
+- The production database now has the management-token hash column, hash-format constraint, service-role-only rate-limit table/RPC, and one-day cleanup index.
+- The migration disabled **all 3 existing legacy subscriptions** because none had a management token. Their browsers must remove the old site subscription and opt in again after the new client/function rollout.
+- New source code in PR #116 adds 256-bit browser-generated management tokens, SHA-256-only DB storage, constant-time comparison, supported push-host allowlisting, request-size limits, canonical-origin enforcement, trusted Cloudflare `cf-connecting-ip` rate limiting, duplicate-endpoint takeover protection, and delivery-time validation of stored endpoints.
+- Deno unit tests cover push host allowlisting and spoofed forwarded-IP headers. The new push function and UI are not yet deployed.
 
-Tables with explicit deny-all policies or no grants include `ai_tool_autopilot_config`, `ai_tool_discovery_runs`, `push_subscriptions`, `seo_autopilot_issues`, and `seo_autopilot_runs`; `ai_tool_publish_notification_outbox` has no grants and no policies.
+## pg_net privilege limitation
+- Read-only ACL inspection confirms `anon` and `authenticated` still have `USAGE` on schema `net` and `EXECUTE` on `net.http_get` / `net.http_post` through grants owned by Supabase's `supabase_admin` role.
+- The connected migration role is `postgres`, which is not the owner/member of `supabase_admin`; its attempted `REVOKE` statements did not remove the owner-managed grants. The migration file has been corrected not to claim that this was fixed.
+- The current PostgREST exposed-schema setting could not be read through the available project interface, so direct browser API reachability remains unconfirmed. No custom application function was found calling `net.http_*`.
+- The pg_net extension is not relocated because active cron jobs call `net.http_post` and Supabase-managed integrations may depend on that schema. Removing the managed grants requires a Supabase platform-owner action; do not treat this item as resolved.
 
-Caller mapping confirmed the 11 listed SEO/GSC tables are accessed by server-side Edge Functions using the service-role client; no browser-side `.from()` calls were found for these tables in the current source tree. A separate migration now revokes `anon`/`authenticated` grants and preserves service-role access. It is committed to the security branch only and has not been applied to production.
+## Auth setting still pending
+- Supabase Auth Leaked Password Protection remains disabled. It must be enabled in the Auth dashboard after signup/password-reset behavior is tested; the connected project-management tools do not expose this Auth setting.
 
-### Existing intentionally public flows
-- `ai_tool_discoveries`: public SELECT only where `publication_status = 'published'`.
-- `tool_reviews`: public read only approved reviews or own rows; authenticated users can insert/update/delete only their own pending reviews.
-- `tool_favorites`: owner-scoped authenticated policies.
-- `user_preferences`: owner-scoped authenticated policies.
-- `tool_submissions` and `tool_claims`: anonymous/authenticated INSERT policies restricted to pending status; review for spam controls and ensure no unintended SELECT/UPDATE/DELETE grant is relied on.
-- `tool_events`: public INSERT policy uses `WITH CHECK (true)`; validate payload shape, size, and rate limits in the ingestion path.
+## Edge Functions and source coverage
+- All 14 deployed Edge Function sources are now present in the repository. Thirteen use `verify_jwt=false` with custom-secret, authenticated-user, or capability-token checks; `gsc-connection-test` uses `verify_jwt=true` and now additionally checks the Anjal admin email allowlist before returning Search Console property information.
+- Ten secret-based workers use constant-time secret/hash comparison; user-authenticated functions validate Supabase sessions; push management uses the browser-held capability token.
+- Updated source covers push subscription management/delivery, GSC sync and URL inspection, SEO/autopilot workers, and GSC diagnostics. These functions have **not** yet been redeployed to production.
 
-### Review table grants mismatch
-A focused read of Postgres logs found repeated `permission denied for table tool_reviews` errors on authenticated PostgREST SELECT requests. The live grants inspection showed `authenticated` had DELETE but lacked SELECT, INSERT, and UPDATE, despite the component relying on public approved-review reads, own-review reads, and authenticated pending-review submissions. Existing RLS policies correctly scope those operations. A migration was added to this security branch to restore only the grants required by the current UI while keeping RLS as the row-level authorization boundary. This migration has not been applied to production.
+## Vercel headers and monitoring
+- PR #116 adds HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, Referrer-Policy and restrictive Permissions-Policy headers. CSP is deferred until external script/analytics allowlists are verified.
+- Daily npm audit/lint/build checks target the production branch; weekly CodeQL and Dependabot updates are configured for that branch.
+- At code head `d2207987e737856e1a0de781b92ed5e126edf10b`, Security checks, AI Tool Autopilot checks, SEO Autopilot checks, Catalog Validation and CodeQL all passed. The SEO audit worker receives a Deno syntax/format check rather than a full type-check because an upstream Supabase Edge runtime declaration references an optional OpenAI npm type that Deno cannot resolve in this CI context.
+- Vercel preview is READY but protected by Vercel access controls, so route/header smoke tests could not be completed on the preview. Production deployment remains pending.
 
-### Push subscription endpoint
-The deployed `push-subscriptions` Edge Function has JWT verification disabled and uses the service-role key. CORS restricts browser origins, but CORS is not authentication. Its public actions include config, status, subscribe, and unsubscribe. Unsubscribe deletes by endpoint alone, so anyone who obtains a subscription endpoint can disable it. The config action is intentionally public for the VAPID public key, but it should be rate-limited.
-
-Implemented on the security branch: a 256-bit browser-generated management token, SHA-256-only database storage, token-required status/unsubscribe, constant-time hash comparison, streamed 16 KB request cap, known browser push-service host allowlisting, key-format validation, trusted Cloudflare `cf-connecting-ip` rate limiting (ignores client-controlled `X-Forwarded-For` and `X-Real-IP`), indexed one-day rate-limit cleanup, and delivery-time endpoint revalidation for legacy rows. Existing subscriptions without a management token are disabled by the staged migration until users explicitly resubscribe. Deno unit tests cover push host allowlisting, spoofed forwarded-IP headers, and constant-time hash comparison. CI type-checks the GSC sync, URL inspection, daily push, GSC diagnostics, and SEO/autopilot workers. The SEO audit worker is syntax/format checked rather than type-checked because the upstream Supabase Edge runtime declaration pulls an optional OpenAI npm type dependency that Deno cannot resolve in this CI context; CodeQL still analyzes the source. Legacy subscriptions without a token are not remotely unsubscribed; the UI asks the subscriber to remove the old browser subscription and subscribe again. The database migration, client and Edge Function are staged together in PR #116; none have been applied/deployed to production.
-
-### Supabase advisor findings and additional privilege audit
-- Read-only catalog audit confirms all 24 public base tables have RLS enabled; 14 have no policies (including internal SEO/GSC state and notification outbox). Those 14 deny row access under RLS; their extra browser grants were separately revoked as defense in depth. A final staged migration adds explicit `USING (false)` / `WITH CHECK (false)` policies to these backend-only tables, eliminating the ambiguous no-policy linter state without granting browser access.
-- **Additional high-priority finding:** read-only privilege checks confirmed `anon` and `authenticated` have `USAGE` on schema `net` and `EXECUTE` on `net.http_get` and `net.http_post` (pg_net 0.20.4). These are server-side outbound HTTP functions and should not have unnecessary browser-role grants. The current PostgREST exposed-schema configuration could not be confirmed through the available project interface, so direct browser API reachability is **not established**; the security-branch migration removes the excess grants as least-privilege hardening while preserving trusted backend/worker access. **This revocation is staged only; production privileges remain unchanged until the migration is applied.**
-- A dependency query found pg_net's own extension objects and the Supabase `extensions.grant_pg_net_access()` event-trigger function, but no custom application function depending on pg_net was found. Because Supabase owns this event-trigger function and extension relocation can affect managed behavior, the extension itself is not moved in this PR.
-- Leaked-password protection is disabled — enable in Supabase Auth dashboard after confirming sign-in policy and testing signup/password reset.
-
-### Vercel headers
-Existing config had `X-Content-Type-Options: nosniff` and `Referrer-Policy`. This branch adds HSTS (one-year max-age), `X-Frame-Options: DENY`, and a restrictive Permissions-Policy. No CSP is added yet because the app's scripts, analytics, and push flows need an allowlist inventory to avoid breaking production.
-
-### Dependencies and repository
-The repository does not track a package lockfile. The security workflow therefore generates a temporary lockfile during each run, installs with `npm ci`, then runs `npm audit --audit-level=high`, lint and build. On 31 Dec 2026, the first run identified 10 vulnerabilities (8 moderate, 1 high, 1 critical), including vulnerable React Router, Vite/esbuild, and minimatch dependency paths. The security branch upgraded `react-router-dom` to `^7.18.8`, Vite to `^6.4.6`, and `@typescript-eslint/parser` / `@typescript-eslint/eslint-plugin` to `^8.79.0`. The follow-up CI run reported **0 vulnerabilities** and passed npm audit, lint, and production build. CodeQL analysis, catalog validation, and SEO Autopilot function checks also passed on commit `02689577cb8ebd3d7396c33342c37b1c3a9163f7`. Because the lockfile is generated at run time rather than committed, dependency resolution can still change between runs; committing a reviewed lockfile is a separate maintainability improvement.
-
-### Monitoring snapshot
-Supabase logs queried for the latest available 24-hour window: 1,248 edge log events, 884 Postgres events, 290 function events, 147 function-edge events, 72 PgBouncer events, 5 Auth events, and 4 Auth audit events. Inspection of both flagged Postgres events confirmed they are `permission denied for table tool_reviews` errors from PostgREST authenticated SELECT requests (SQLSTATE 42501), not evidence of an attack. The server hint explicitly identifies the missing SELECT grant. The scoped review-grants migration in PR #116 addresses the cause. No Supabase log alert destination or automated remediation is configured by this read-only query. GitHub-side dependency alerts, CodeQL scanning, and weekly security checks are staged in the PR.
-
-## Next required verification
-1. CI, CodeQL, catalog validation, SEO Autopilot function checks, and Vercel preview build have passed on the current security branch.
-2. Test public submission/review/favorite/event paths using anon and authenticated clients.
-3. Apply the staged internal-table grant revocation and push-subscription migrations only after review; then deploy the updated push Edge Function and client and test all service-role workers and push flows.
-4. Verify security headers and application routes on the current preview; production remains unchanged. The latest push-security test workflow must pass before rollout.
-5. Enable leaked-password protection after signup/reset testing, and move `pg_net` only after dependency checks.
-6. Configure a Supabase log alert destination; no alert destination is currently connected.
-
-
-### Edge Function inventory and source-control coverage
-- Production Edge Function inventory shows 14 active functions; 13 have `verify_jwt=false` and rely on custom-secret or authenticated-user checks, while `gsc-connection-test` has `verify_jwt=true`. The user-facing `ai-tool-doctor-recheck` and `admin-review-moderation` functions validate Supabase user sessions; scheduled workers use stored secret hashes or the dedicated push cron secret. The GSC diagnostics function now additionally enforces the Anjal admin email allowlist, preventing any signed-in user from listing the connected Search Console properties.
-- A source-control gap was found: `gsc-search-analytics-sync`, `gsc-url-inspection-sync`, and `send-daily-push` were deployed in Supabase but absent from the GitHub repository. Their current deployed source has now been added to the security branch; the two GSC workers use constant-time secret-hash comparison, and the daily push worker now validates stored endpoint hosts before delivery and compares its cron bearer token in constant time.
-- Production cron jobs that call `net.http_post` run as the `postgres` role. This is why the pg_net extension is not relocated in this change: moving its schema would require coordinated updates to scheduled jobs and Supabase-managed integrations. The staged migration only removes browser-role access and preserves backend/worker access.
-- Read-only function logs for the existing push endpoint show Supabase/Cloudflare-provided `cf-connecting-ip` values are present for real invocations. The limiter therefore uses only that header and fails closed if absent; it never falls back to client-controlled forwarding headers.
-### Public-table and default-privilege audit
-- Read-only privilege checks across all 24 public base tables found broad browser grants inherited/directly present on internal SEO/GSC tables and on public insert-only tables. In particular, `anon`/`authenticated` had `TRUNCATE`, `MAINTAIN`, and other table privileges on 11 internal SEO/GSC tables plus `tool_events`, `tool_submissions`, and `tool_claims`. RLS does not protect `TRUNCATE` or `MAINTAIN`; this is why explicit table-level revocation is required.
-- The staged migrations revoke all browser privileges (including inherited `PUBLIC` grants) from internal tables, then regrant only the exact table operations required by the app. Public directory reads are SELECT-only; submissions/claims/analytics are INSERT-only; favorites and preferences receive owner-scoped privileges; reviews receive the scoped permissions required by existing RLS policies.
-- `postgres`-owned default privileges in `public` were also granting broad table, sequence, and function privileges to `anon` and `authenticated`. The new migration removes those defaults for future `postgres`-created objects. `supabase_admin` defaults are left untouched because current application tables are all owned by `postgres` and changing managed-role defaults could affect Supabase-managed objects.
-- Existing `tool_events`, `tool_submissions`, and `tool_claims` RLS policies accepted unbounded public inserts. The staged policy migration limits event names, metadata size, and form-field lengths. It also aligns the claim and submission UI payload field names with the actual live table schema (`name/email/role` for claims and `email` for submissions).
+## Remaining for the coordinated release
+1. Re-run required GitHub checks after the final migration filename/documentation updates.
+2. Deploy the 12 changed Edge Functions from PR #116, preserving their current JWT-verification settings and including the shared push-security module.
+3. Merge PR #116 to `feature/all-plus-roadmap-phase0` to trigger the single Vercel production deployment.
+4. Verify production routes/headers, DB grants and RLS, Edge Function versions, public submission/review/favorite flows, and live push subscribe/status/unsubscribe/delivery with a real browser.
+5. Enable Leaked Password Protection in Supabase Auth after signup/reset testing.
+6. Arrange a Supabase platform-owner action for the remaining pg_net ACL; do not move the extension without a cron/integration migration plan.
