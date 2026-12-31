@@ -23,7 +23,35 @@ function constantTimeEqual(a: string, b: string): boolean {
 }
 function validEndpoint(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 2048) return false;
-  try { return new URL(value).protocol === "https:"; } catch { return false; }
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password ||
+        (url.port && url.port !== "443") || url.pathname.length < 8) return false;
+    const host = url.hostname.toLowerCase();
+    // Only browser push-service hosts are accepted. This prevents the service
+    // from storing attacker-controlled HTTPS URLs that could later be fetched
+    // by the server-side web-push sender (SSRF).
+    return host === "fcm.googleapis.com" ||
+      host === "updates.push.services.mozilla.com" ||
+      host === "web.push.apple.com" ||
+      host.endsWith(".notify.windows.com");
+  } catch { return false; }
+}
+
+function trustedClientIp(req: Request): string | null {
+  // Do not trust the left-most X-Forwarded-For value: clients can supply that
+  // header themselves. Use the edge proxy's normalized single-IP headers.
+  const candidate = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "";
+  const value = candidate.trim();
+  if (!value || value.length > 64 || value.includes(",") || /\\s/.test(value)) return null;
+  if (/^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(value)) {
+    const octets = value.split(".").map(Number);
+    return octets.every(part => part >= 0 && part <= 255) ? value : null;
+  }
+  try {
+    const parsed = new URL(`http://[${value}]/`);
+    return parsed.hostname ? value.toLowerCase() : null;
+  } catch { return null; }
 }
 function validToken(value: unknown): value is string {
   return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
@@ -66,9 +94,9 @@ Deno.serve(async (req: Request) => {
     if (!["config", "status", "subscribe", "unsubscribe"].includes(action)) {
       return json({ error: "Unknown action" }, 400);
     }
-    const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-      || req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "unknown";
-    const rateKey = await sha256(forwarded);
+    const clientIp = trustedClientIp(req);
+    if (!clientIp) return json({ error: "Unable to establish a trusted client address" }, 503);
+    const rateKey = await sha256(clientIp);
     const { data: allowed, error: rateError } = await admin.rpc("consume_push_subscription_rate_limit", {
       p_key_hash: rateKey, p_action: action,
     });
