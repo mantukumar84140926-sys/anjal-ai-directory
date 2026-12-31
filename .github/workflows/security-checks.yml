@@ -23,9 +23,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-      - name: Install dependencies
-        run: npm install --package-lock=false
+      - name: Generate a temporary lockfile for dependency resolution
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install dependencies from lockfile
+        run: npm ci
       - name: Audit npm dependencies
         run: npm audit --audit-level=high
       - name: Lint
