@@ -50,15 +50,15 @@ Implemented on the security branch: a 256-bit browser-generated management token
 Existing config had `X-Content-Type-Options: nosniff` and `Referrer-Policy`. This branch adds HSTS (one-year max-age), `X-Frame-Options: DENY`, and a restrictive Permissions-Policy. No CSP is added yet because the app's scripts, analytics, and push flows need an allowlist inventory to avoid breaking production.
 
 ### Dependencies and repository
-The repository tree did not contain a package lockfile, so a reproducible dependency audit is not currently possible. The security workflow creates a temporary lockfile, installs with `npm ci`, then runs `npm audit --audit-level=high`, lint and build. Dependabot weekly update PRs and scheduled CodeQL analysis are enabled in repository configuration. Workflow execution is still awaiting GitHub Actions results; no passing status is claimed.
+The repository does not track a package lockfile. The security workflow therefore generates a temporary lockfile during each run, installs with `npm ci`, then runs `npm audit --audit-level=high`, lint and build. On 31 Dec 2026, the first run identified 10 vulnerabilities (8 moderate, 1 high, 1 critical), including vulnerable React Router, Vite/esbuild, and minimatch dependency paths. The security branch upgraded `react-router-dom` to `^7.18.8`, Vite to `^6.4.6`, and `@typescript-eslint/parser` / `@typescript-eslint/eslint-plugin` to `^8.79.0`. The follow-up CI run reported **0 vulnerabilities** and passed npm audit, lint, and production build. CodeQL analysis, catalog validation, and SEO Autopilot function checks also passed on commit `02689577cb8ebd3d7396c33342c37b1c3a9163f7`. Because the lockfile is generated at run time rather than committed, dependency resolution can still change between runs; committing a reviewed lockfile is a separate maintainability improvement.
 
 ### Monitoring snapshot
 Supabase logs queried for the latest available 24-hour window: 1,248 edge log events, 884 Postgres events, 290 function events, 147 function-edge events, 72 PgBouncer events, 5 Auth events, and 4 Auth audit events. Inspection of both flagged Postgres events confirmed they are `permission denied for table tool_reviews` errors from PostgREST authenticated SELECT requests (SQLSTATE 42501), not evidence of an attack. The server hint explicitly identifies the missing SELECT grant. The scoped review-grants migration in PR #116 addresses the cause. No Supabase log alert destination or automated remediation is configured by this read-only query. GitHub-side dependency alerts, CodeQL scanning, and weekly security checks are staged in the PR.
 
 ## Next required verification
-1. Run CI and CodeQL on PR #116; fix any reported lint/build/dependency/security findings.
+1. CI, CodeQL, catalog validation, SEO Autopilot function checks, and Vercel preview build have passed on the current security branch.
 2. Test public submission/review/favorite/event paths using anon and authenticated clients.
-3. Apply the staged internal-table grant revocation and push-subscription migrations only after review; then test all service-role workers and push flows.
-4. Verify Vercel security headers and push behavior on the preview deployment.
+3. Apply the staged internal-table grant revocation and push-subscription migrations only after review; then deploy the updated push Edge Function and client and test all service-role workers and push flows.
+4. Verify security headers and application routes on the current preview; production remains unchanged.
 5. Enable leaked-password protection after signup/reset testing, and move `pg_net` only after dependency checks.
 6. Configure a Supabase log alert destination; no alert destination is currently connected.
