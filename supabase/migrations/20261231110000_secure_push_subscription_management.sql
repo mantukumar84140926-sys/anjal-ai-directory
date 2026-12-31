@@ -10,6 +10,9 @@ CREATE TABLE IF NOT EXISTS public.push_subscription_rate_limits (
   request_count integer NOT NULL DEFAULT 1,
   PRIMARY KEY (key_hash, action)
 );
+CREATE INDEX IF NOT EXISTS push_subscription_rate_limits_window_idx
+  ON public.push_subscription_rate_limits (window_started_at);
+
 ALTER TABLE public.push_subscription_rate_limits ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.push_subscription_rate_limits FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.push_subscription_rate_limits TO service_role;
@@ -29,6 +32,11 @@ BEGIN
   IF p_key_hash IS NULL OR length(p_key_hash) <> 64 OR p_action NOT IN ('config', 'status', 'subscribe', 'unsubscribe') THEN
     RETURN false;
   END IF;
+  -- Keep the abuse-control table bounded without requiring a separate
+  -- scheduled cleanup job. The index above makes expiry pruning inexpensive.
+  DELETE FROM public.push_subscription_rate_limits
+  WHERE window_started_at < now() - interval '1 day';
+
   v_limit := CASE p_action
     WHEN 'config' THEN 30
     WHEN 'status' THEN 30
