@@ -26,8 +26,8 @@ Deno.test("rejects arbitrary hosts and unsafe URL variants", () => {
 });
 
 Deno.test("uses normalized proxy IP and ignores spoofable forwarded-for", () => {
-  const headers = new Headers({ "x-forwarded-for": "203.0.113.99, 10.0.0.1" });
-  if (trustedClientIp(headers) !== null) throw new Error("Should not trust X-Forwarded-For alone");
+  const headers = new Headers({ "x-forwarded-for": "203.0.113.99, 10.0.0.1", "x-real-ip": "203.0.113.88" });
+  if (trustedClientIp(headers) !== null) throw new Error("Should not trust client-controlled forwarded headers alone");
   headers.set("cf-connecting-ip", "203.0.113.10");
   if (trustedClientIp(headers) !== "203.0.113.10") throw new Error("Failed to read normalized proxy IP");
   headers.set("cf-connecting-ip", "999.1.1.1");
