@@ -5,7 +5,7 @@ on:
   push:
     branches: [main, master, feature/all-plus-roadmap-phase0, security/hardening-audit-dec-2026]
   schedule:
-    - cron: "23 4 * * 1"
+    - cron: "23 4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'feature/all-plus-roadmap-phase0' || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -28,7 +30,7 @@ jobs:
       - name: Install dependencies from lockfile
         run: npm ci
       - name: Audit npm dependencies
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=moderate
       - name: Lint
         run: npm run lint
       - name: Build
