@@ -15,7 +15,7 @@ export function isAllowedPushEndpoint(raw: unknown): raw is string {
 export function trustedClientIp(headers: Headers): string | null {
   // Use only normalized edge-proxy headers. Never trust client-controlled
   // X-Forwarded-For values, whose left-most entry can be spoofed.
-  const candidate = headers.get("cf-connecting-ip") || headers.get("x-real-ip") || "";
+  const candidate = headers.get("cf-connecting-ip") || "";
   const value = candidate.trim();
   if (!value || value.length > 64 || value.includes(",") || /\s/.test(value)) return null;
   if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(value)) {
