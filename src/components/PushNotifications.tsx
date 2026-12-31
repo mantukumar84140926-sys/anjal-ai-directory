@@ -9,6 +9,29 @@ function decodeVapidKey(value: string): ArrayBuffer {
   return Uint8Array.from(raw, (char) => char.charCodeAt(0)).buffer as ArrayBuffer;
 }
 
+function randomManagementToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function endpointStorageKey(endpoint: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(endpoint));
+  const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `anjal-push-management:${hex}`;
+}
+
+async function readManagementToken(endpoint: string): Promise<string | null> {
+  try { return localStorage.getItem(await endpointStorageKey(endpoint)); } catch { return null; }
+}
+
+async function saveManagementToken(endpoint: string, token: string): Promise<void> {
+  try { localStorage.setItem(await endpointStorageKey(endpoint), token); } catch { /* browser storage may be disabled */ }
+}
+
+async function clearManagementToken(endpoint: string): Promise<void> {
+  try { localStorage.removeItem(await endpointStorageKey(endpoint)); } catch { /* browser storage may be disabled */ }
+}
+
 export function PushNotifications() {
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -16,12 +39,12 @@ export function PushNotifications() {
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
 
   useEffect(() => {
-    if (!("Notification" in window)) {
+    if (!( "Notification" in window)) {
       setPermission("unsupported");
       return;
     }
     setPermission(Notification.permission);
-    if (!("serviceWorker" in navigator) || !backendConfigured || !supabase) return;
+    if (!( "serviceWorker" in navigator) || !backendConfigured || !supabase) return;
     let alive = true;
     navigator.serviceWorker.getRegistration().then(async (registration) => {
       const subscription = await registration?.pushManager.getSubscription();
@@ -29,10 +52,13 @@ export function PushNotifications() {
         if (alive) setEnabled(false);
         return;
       }
-      // Only hide this prompt when this exact endpoint is registered with Anjal AI.
-      // Other push providers can share the browser's service-worker registration.
+      const token = await readManagementToken(subscription.endpoint);
+      if (!token) {
+        if (alive) setEnabled(false);
+        return;
+      }
       const { data, error } = await supabase.functions.invoke("push-subscriptions", {
-        body: { action: "status", endpoint: subscription.endpoint },
+        body: { action: "status", endpoint: subscription.endpoint, managementToken: token },
       });
       if (alive) setEnabled(!error && data?.subscribed === true);
     }).catch(() => {
@@ -47,7 +73,7 @@ export function PushNotifications() {
     setMessage("");
     try {
       if (!backendConfigured || !supabase) throw new Error("Notifications are temporarily unavailable.");
-      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+      if (!( "serviceWorker" in navigator) || !( "PushManager" in window) || !( "Notification" in window)) {
         throw new Error("This browser does not support push notifications. Open this site in Chrome.");
       }
       if (!window.isSecureContext) throw new Error("Notifications require a secure HTTPS connection.");
@@ -55,18 +81,23 @@ export function PushNotifications() {
       const registration = await navigator.serviceWorker.register("/sw.js");
       const existing = await registration.pushManager.getSubscription();
       if (existing) {
+        const token = await readManagementToken(existing.endpoint);
+        if (!token) {
+          throw new Error("This browser has an older or another provider's push subscription. Remove this site's existing subscription in Chrome site settings, then enable Anjal AI alerts again.");
+        }
         const { data, error: statusError } = await supabase.functions.invoke("push-subscriptions", {
-          body: { action: "status", endpoint: existing.endpoint },
+          body: { action: "status", endpoint: existing.endpoint, managementToken: token },
         });
         if (statusError) throw statusError;
         if (data?.subscribed !== true) {
-          throw new Error("Another push service is already using this browser subscription. It has not been changed. Manage that service in your browser settings before enabling Anjal AI alerts.");
+          throw new Error("This subscription could not be verified. Remove the existing site subscription in Chrome settings and enable it again.");
         }
         const { error } = await supabase.functions.invoke("push-subscriptions", {
-          body: { action: "unsubscribe", endpoint: existing.endpoint },
+          body: { action: "unsubscribe", endpoint: existing.endpoint, managementToken: token },
         });
         if (error) throw error;
         await existing.unsubscribe();
+        await clearManagementToken(existing.endpoint);
         setEnabled(false);
         setMessage("Anjal AI notifications turned off.");
         return;
@@ -87,10 +118,12 @@ export function PushNotifications() {
         userVisibleOnly: true,
         applicationServerKey: decodeVapidKey(config.vapidPublicKey),
       });
+      const managementToken = randomManagementToken();
       const { error } = await supabase.functions.invoke("push-subscriptions", {
         body: {
           action: "subscribe",
           subscription: subscription.toJSON(),
+          managementToken,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata",
         },
       });
@@ -98,6 +131,7 @@ export function PushNotifications() {
         await subscription.unsubscribe();
         throw error;
       }
+      await saveManagementToken(subscription.endpoint, managementToken);
       setEnabled(true);
       setMessage("You're subscribed. We'll notify you when a new AI tool is verified and published.");
     } catch (error) {
