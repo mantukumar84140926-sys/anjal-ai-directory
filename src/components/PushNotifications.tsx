@@ -100,7 +100,16 @@ export function PushNotifications() {
         });
         if (statusError) throw statusError;
         if (data?.subscribed !== true) {
-          throw new Error("This subscription could not be verified. Remove the existing site subscription in Chrome settings and enable it again.");
+          // A valid owner token can clear a server-disabled subscription too.
+          // If the server row has already expired, local unsubscribe is still safe.
+          await supabase.functions.invoke("push-subscriptions", {
+            body: { action: "unsubscribe", endpoint: existing.endpoint, managementToken: token },
+          });
+          await existing.unsubscribe();
+          await clearManagementToken(existing.endpoint);
+          setEnabled(false);
+          setMessage("The inactive notification subscription was cleared. Tap Allow notifications to subscribe again.");
+          return;
         }
         const { error } = await supabase.functions.invoke("push-subscriptions", {
           body: { action: "unsubscribe", endpoint: existing.endpoint, managementToken: token },
