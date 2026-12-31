@@ -17,8 +17,8 @@ export function trustedClientIp(headers: Headers): string | null {
   // X-Forwarded-For values, whose left-most entry can be spoofed.
   const candidate = headers.get("cf-connecting-ip") || headers.get("x-real-ip") || "";
   const value = candidate.trim();
-  if (!value || value.length > 64 || value.includes(",") || /\\s/.test(value)) return null;
-  if (/^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(value)) {
+  if (!value || value.length > 64 || value.includes(",") || /\s/.test(value)) return null;
+  if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(value)) {
     const octets = value.split(".").map(Number);
     return octets.every(part => part >= 0 && part <= 255) ? value : null;
   }
