@@ -108,15 +108,14 @@ Deno.serve(async (req: Request) => {
     if (!validToken(body.managementToken)) return json({ error: "Subscription authorization failed" }, 403);
     const tokenHash = await sha256(body.managementToken);
     const { data, error } = await admin.from("push_subscriptions")
-      .select("management_token_hash")
+      .select("management_token_hash, enabled")
       .eq("endpoint", body.endpoint)
-      .eq("enabled", true)
       .maybeSingle();
     if (error) throw error;
     if (!data?.management_token_hash || !constantTimeEqual(data.management_token_hash, tokenHash)) {
       return json({ error: "Subscription authorization failed" }, 403);
     }
-    if (action === "status") return json({ subscribed: true });
+    if (action === "status") return json({ subscribed: data.enabled === true });
     const { error: deleteError } = await admin.from("push_subscriptions")
       .delete().eq("endpoint", body.endpoint).eq("management_token_hash", tokenHash);
     if (deleteError) throw deleteError;
