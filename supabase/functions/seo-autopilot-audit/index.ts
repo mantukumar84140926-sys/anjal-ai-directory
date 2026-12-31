@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { constantTimeEqual } from "../_shared/push-security.ts";
 
 const SITE_ORIGIN = "https://anjal-ai-directory.vercel.app";
