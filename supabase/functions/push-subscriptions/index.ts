@@ -77,7 +77,11 @@ Deno.serve(async (req: Request) => {
       if (error || !data?.vapid_public_key) return json({ error: "Push notifications are not configured" }, 503);
       return json({ vapidPublicKey: data.vapid_public_key });
     }
-    if (!isAllowedPushEndpoint(body.endpoint ?? body.subscription?.endpoint)) {
+    const requestedEndpoint = action === "subscribe"
+      ? body.subscription?.endpoint
+      : body.endpoint;
+    if (!isAllowedPushEndpoint(requestedEndpoint) ||
+        (action === "subscribe" && body.endpoint && body.endpoint !== requestedEndpoint)) {
       return json({ error: "Invalid endpoint" }, 400);
     }
 
