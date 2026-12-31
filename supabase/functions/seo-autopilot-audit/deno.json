@@ -1,3 +1,6 @@
 {
-  "nodeModulesDir": "auto"
+  "nodeModulesDir": "auto",
+  "imports": {
+    "npm:openai@^4.52.5": "npm:openai@4.104.0"
+  }
 }
