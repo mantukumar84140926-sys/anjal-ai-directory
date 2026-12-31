@@ -12,7 +12,7 @@ REVOKE ALL ON TABLE
   public.seo_internal_link_proposals,
   public.seo_release_backups,
   public.seo_sitemap_submission_log
-FROM anon, authenticated;
+FROM PUBLIC, anon, authenticated;
 
 GRANT ALL ON TABLE
   public.gsc_search_analytics_daily,
