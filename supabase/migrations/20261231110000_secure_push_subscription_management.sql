@@ -13,6 +13,13 @@ CREATE TABLE IF NOT EXISTS public.push_subscription_rate_limits (
 CREATE INDEX IF NOT EXISTS push_subscription_rate_limits_window_idx
   ON public.push_subscription_rate_limits (window_started_at);
 
+-- Existing browser subscriptions have no capability token and therefore
+-- cannot be safely managed by the new status/unsubscribe API. Disable them
+-- until each browser removes the old subscription and explicitly resubscribes.
+UPDATE public.push_subscriptions
+SET enabled = false, updated_at = now()
+WHERE management_token_hash IS NULL AND enabled = true;
+
 ALTER TABLE public.push_subscription_rate_limits ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.push_subscription_rate_limits FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.push_subscription_rate_limits TO service_role;
