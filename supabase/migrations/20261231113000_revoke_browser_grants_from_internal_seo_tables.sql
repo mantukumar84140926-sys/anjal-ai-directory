@@ -30,9 +30,11 @@ TO service_role;
 
 
 -- pg_net exposes server-side outbound HTTP request functions. The live project
--- currently grants anon/authenticated both schema USAGE and EXECUTE on
--- net.http_get/http_post, allowing browser roles to trigger database egress.
--- No browser-side callers were found; Edge Functions use service_role.
+-- currently grants anon/authenticated schema USAGE and EXECUTE on
+-- net.http_get/http_post. The net schema's PostgREST exposure could not be
+-- confirmed from project settings, so direct API reachability is unproven;
+-- remove these unnecessary browser grants as least-privilege hardening.
+-- No browser-side callers were found; scheduled jobs run as postgres.
 REVOKE USAGE ON SCHEMA net FROM PUBLIC, anon, authenticated;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA net FROM PUBLIC, anon, authenticated;
 GRANT USAGE ON SCHEMA net TO service_role, postgres, supabase_functions_admin;
