@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import { constantTimeEqual } from "../_shared/push-security.ts";
 
 type FeedSource = { name: string; url: string };
 type Candidate = {
@@ -209,7 +210,7 @@ Deno.serve(async (req: Request) => {
   const suppliedHash = Array.from(new Uint8Array(digest), (byte) =>
     byte.toString(16).padStart(2, "0")
   ).join("");
-  if (suppliedHash !== config.secret_hash) {
+  if (!constantTimeEqual(suppliedHash, cfg.secret_hash)) {
     return response({ error: "Unauthorized" }, 401);
   }
   const runStartedAt = new Date().toISOString();
