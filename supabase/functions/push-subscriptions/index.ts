@@ -23,6 +23,9 @@ function validToken(value: unknown): value is string {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (req.headers.get("origin") !== "https://anjal-ai-directory.vercel.app") {
+    return json({ error: "Origin not allowed" }, 403);
+  }
   const length = Number(req.headers.get("content-length") || 0);
   if (length > 16_384) return json({ error: "Request too large" }, 413);
 
