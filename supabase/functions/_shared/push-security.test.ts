@@ -1,4 +1,4 @@
-import { isAllowedPushEndpoint, trustedClientIp } from "./push-security.ts";
+import { constantTimeEqual, isAllowedPushEndpoint, trustedClientIp } from "./push-security.ts";
 
 Deno.test("accepts supported browser push endpoints", () => {
   for (const endpoint of [
@@ -32,4 +32,10 @@ Deno.test("uses normalized proxy IP and ignores spoofable forwarded-for", () => 
   if (trustedClientIp(headers) !== "203.0.113.10") throw new Error("Failed to read normalized proxy IP");
   headers.set("cf-connecting-ip", "999.1.1.1");
   if (trustedClientIp(headers) !== null) throw new Error("Accepted invalid IPv4 address");
+});
+
+Deno.test("compares same-length secrets without early character exit", () => {
+  if (!constantTimeEqual("a".repeat(64), "a".repeat(64))) throw new Error("Equal hashes did not match");
+  if (constantTimeEqual("a".repeat(64), "b".repeat(64))) throw new Error("Different hashes matched");
+  if (constantTimeEqual("short", "longer")) throw new Error("Different-length values matched");
 });
