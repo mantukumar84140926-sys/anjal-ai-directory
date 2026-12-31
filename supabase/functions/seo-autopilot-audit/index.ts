@@ -249,7 +249,7 @@ Deno.serve(async (req: Request) => {
   if (configError || !config?.secret_hash) return json({ error: "Server configuration incomplete" }, 503);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(supplied));
   const suppliedHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-  if (!constantTimeEqual(suppliedHash, cfg.secret_hash)) return json({ error: "Unauthorized" }, 401);
+  if (!constantTimeEqual(suppliedHash, config.secret_hash)) return json({ error: "Unauthorized" }, 401);
 
   const recent = await supabase.from("seo_autopilot_runs").select("id")
     .eq("status", "running").gte("started_at", new Date(Date.now() - 60 * 60 * 1000).toISOString())
