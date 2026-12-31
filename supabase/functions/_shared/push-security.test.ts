@@ -4,7 +4,7 @@ Deno.test("accepts supported browser push endpoints", () => {
   for (const endpoint of [
     "https://fcm.googleapis.com/fcm/send/abc123",
     "https://updates.push.services.mozilla.com/wpush/v2/abc123",
-    "https://web.push.apple.com/abc123",
+    "https://web.push.apple.com/3/device/abc123456789",
     "https://abc.notify.windows.com/w/?token=abc",
   ]) {
     if (!isAllowedPushEndpoint(endpoint)) throw new Error(`Expected allowed endpoint: ${endpoint}`);
