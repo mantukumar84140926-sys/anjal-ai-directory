@@ -43,10 +43,6 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Resolve Supabase Edge runtime type dependencies
-        run: |
-          cd supabase/functions/seo-autopilot-audit && deno install
-          cd ../gsc-connection-test && deno install
       - name: Type-check SEO workers
         run: |
           deno check --config supabase/functions/seo-competitor-gap-research/deno.json supabase/functions/seo-competitor-gap-research/index.ts
