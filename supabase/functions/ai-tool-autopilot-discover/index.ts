@@ -210,7 +210,7 @@ Deno.serve(async (req: Request) => {
   const suppliedHash = Array.from(new Uint8Array(digest), (byte) =>
     byte.toString(16).padStart(2, "0")
   ).join("");
-  if (!constantTimeEqual(suppliedHash, cfg.secret_hash)) {
+  if (!constantTimeEqual(suppliedHash, config.secret_hash)) {
     return response({ error: "Unauthorized" }, 401);
   }
   const runStartedAt = new Date().toISOString();
