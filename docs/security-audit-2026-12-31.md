@@ -39,11 +39,12 @@ A focused read of Postgres logs found repeated `permission denied for table tool
 ### Push subscription endpoint
 The deployed `push-subscriptions` Edge Function has JWT verification disabled and uses the service-role key. CORS restricts browser origins, but CORS is not authentication. Its public actions include config, status, subscribe, and unsubscribe. Unsubscribe deletes by endpoint alone, so anyone who obtains a subscription endpoint can disable it. The config action is intentionally public for the VAPID public key, but it should be rate-limited.
 
-Implemented on the security branch: a 256-bit browser-generated management token, SHA-256-only database storage, token-required status/unsubscribe, constant-time hash comparison, streamed 16 KB request cap, HTTPS endpoint and key-format validation, and per-IP/action minute-window rate limiting through a service-role-only database RPC. Legacy subscriptions without a token are not remotely unsubscribed; the UI asks the subscriber to remove the old browser subscription and subscribe again. The database migration, client and Edge Function are staged together in PR #116; none have been applied/deployed to production.
+Implemented on the security branch: a 256-bit browser-generated management token, SHA-256-only database storage, token-required status/unsubscribe, constant-time hash comparison, streamed 16 KB request cap, known browser push-service host allowlisting, key-format validation, trusted normalized proxy-IP rate limiting (ignores client-controlled `X-Forwarded-For`), indexed one-day rate-limit cleanup, and delivery-time endpoint revalidation for legacy rows. Deno unit tests cover push host allowlisting and proxy-IP spoofing; CI type-checks both affected functions. Legacy subscriptions without a token are not remotely unsubscribed; the UI asks the subscriber to remove the old browser subscription and subscribe again. The database migration, client and Edge Function are staged together in PR #116; none have been applied/deployed to production.
 
-### Supabase advisor findings
-- 14 RLS-enabled tables with no policies (some are internal tables with no browser grants; the linter finding is not itself proof of public exposure).
-- `pg_net` installed in `public` schema — move only after checking extension dependencies and supported schema relocation.
+### Supabase advisor findings and additional privilege audit
+- 14 RLS-enabled tables with no policies. The current advisor output confirms these include internal SEO/GSC state and the notification outbox; no-policy RLS tables deny row access, and the finding alone is not proof of public exposure.
+- **Additional high-priority finding:** read-only privilege checks confirmed `anon` and `authenticated` have `USAGE` on schema `net` and `EXECUTE` on `net.http_get` and `net.http_post` (pg_net 0.20.4). These are server-side outbound HTTP functions and should not be callable by browser roles. The security-branch migration now revokes schema usage and function execution from `PUBLIC`, `anon`, and `authenticated`, while explicitly retaining access for `service_role` and `postgres`. **This revocation is staged only; production privileges remain unchanged until the migration is applied.**
+- A dependency query found pg_net's own extension objects and the Supabase `extensions.grant_pg_net_access()` event-trigger function, but no custom application function depending on pg_net was found. Because Supabase owns this event-trigger function and extension relocation can affect managed behavior, the extension itself is not moved in this PR.
 - Leaked-password protection is disabled — enable in Supabase Auth dashboard after confirming sign-in policy and testing signup/password reset.
 
 ### Vercel headers
@@ -59,6 +60,6 @@ Supabase logs queried for the latest available 24-hour window: 1,248 edge log ev
 1. CI, CodeQL, catalog validation, SEO Autopilot function checks, and Vercel preview build have passed on the current security branch.
 2. Test public submission/review/favorite/event paths using anon and authenticated clients.
 3. Apply the staged internal-table grant revocation and push-subscription migrations only after review; then deploy the updated push Edge Function and client and test all service-role workers and push flows.
-4. Verify security headers and application routes on the current preview; production remains unchanged.
+4. Verify security headers and application routes on the current preview; production remains unchanged. The latest push-security test workflow must pass before rollout.
 5. Enable leaked-password protection after signup/reset testing, and move `pg_net` only after dependency checks.
 6. Configure a Supabase log alert destination; no alert destination is currently connected.
