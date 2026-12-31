@@ -16,3 +16,5 @@
 4. Do not delete existing subscription rows in bulk; unsupported legacy endpoints are removed only when encountered by the delivery worker. Other stale legacy rows should be cleaned only after confirming delivery behavior.
 5. Deno unit tests cover allowed/blocked push hosts, proxy-IP spoofing, and constant-time hash comparison; CI type-checks both affected Edge Functions.
 - Subscribe validates the exact endpoint stored in the subscription payload (not a separate caller-supplied URL). Legacy rows without a management token are disabled by the staged migration so users must resubscribe to regain managed alerts.
+
+- Production currently has 3 enabled push subscriptions. Because the management-token column does not yet exist in production, all 3 are legacy rows; the staged migration will disable them. Each browser must remove its old site subscription and opt in again to receive alerts under the new owner-token model.
