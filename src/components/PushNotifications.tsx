@@ -59,7 +59,10 @@ export function PushNotifications() {
       }
       const token = await readManagementToken(subscription.endpoint);
       if (!token) {
-        if (alive) setEnabled(false);
+        if (alive) {
+          setEnabled(false);
+          setMessage("Your browser has an older notification subscription. Remove this site's subscription in Chrome site settings, then enable Anjal AI alerts again.");
+        }
         return;
       }
       const { data, error } = await supabase.functions.invoke("push-subscriptions", {
