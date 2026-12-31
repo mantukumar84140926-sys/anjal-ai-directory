@@ -27,3 +27,11 @@ GRANT ALL ON TABLE
   public.seo_release_backups,
   public.seo_sitemap_submission_log
 TO service_role;
+
+
+-- pg_net exposes server-side outbound HTTP request functions. The live project
+-- currently grants anon/authenticated both schema USAGE and EXECUTE on
+-- net.http_get/http_post, allowing browser roles to trigger database egress.
+-- No browser-side callers were found; Edge Functions use service_role.
+REVOKE USAGE ON SCHEMA net FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA net FROM PUBLIC, anon, authenticated;
