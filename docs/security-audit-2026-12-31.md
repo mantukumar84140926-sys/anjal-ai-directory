@@ -3,7 +3,7 @@
 ## Scope and release state
 - Audited the live Supabase project, all 14 deployed Edge Functions, GitHub source, and Vercel preview.
 - Six database migrations have now been applied to production and their repository filenames aligned with the recorded migration versions.
-- The new Edge Function source and Vercel app changes are still staged in PR #116; no Edge Functions have been redeployed and the Vercel production app has not yet been updated.
+- The 12 changed Edge Functions have been redeployed and verified ACTIVE; the Vercel app changes remain in PR #116 and the Vercel production app has not yet been updated.
 - No secret values were read or copied. Supabase Auth settings were not changed.
 
 ## Database and RLS — applied and verified
@@ -38,7 +38,7 @@
 ## Edge Functions and source coverage
 - All 14 deployed Edge Function sources are now present in the repository. Thirteen use `verify_jwt=false` with custom-secret, authenticated-user, or capability-token checks; `gsc-connection-test` uses `verify_jwt=true` and now additionally checks the Anjal admin email allowlist before returning Search Console property information.
 - Ten secret-based workers use constant-time secret/hash comparison; user-authenticated functions validate Supabase sessions; push management uses the browser-held capability token.
-- Updated source covers push subscription management/delivery, GSC sync and URL inspection, SEO/autopilot workers, and GSC diagnostics. These functions have **not** yet been redeployed to production.
+- Updated source covers push subscription management/delivery, GSC sync and URL inspection, SEO/autopilot workers, and GSC diagnostics. All 12 changed functions are now **ACTIVE in production** with their existing JWT-verification settings preserved: `gsc-search-analytics-sync` v9, `gsc-url-inspection-sync` v8, `ai-tool-autopilot-discover` v30, `ai-tool-autopilot-verify` v33, `seo-competitor-gap-research` v8, `seo-content-optimizer` v11, `gsc-sitemap-submit` v8, `seo-release-worker` v7, `push-subscriptions` v23, `seo-autopilot-audit` v20, `send-daily-push` v22, and `gsc-connection-test` v16.
 
 ## Vercel headers and monitoring
 - PR #116 adds HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, Referrer-Policy and restrictive Permissions-Policy headers. CSP is deferred until external script/analytics allowlists are verified.
@@ -48,8 +48,7 @@
 
 ## Remaining for the coordinated release
 1. Re-run required GitHub checks after the final migration filename/documentation updates.
-2. Deploy the 12 changed Edge Functions from PR #116, preserving their current JWT-verification settings and including the shared push-security module.
-3. Merge PR #116 to `feature/all-plus-roadmap-phase0` to trigger the single Vercel production deployment.
-4. Verify production routes/headers, DB grants and RLS, Edge Function versions, public submission/review/favorite flows, and live push subscribe/status/unsubscribe/delivery with a real browser.
-5. Enable Leaked Password Protection in Supabase Auth after signup/reset testing.
-6. Arrange a Supabase platform-owner action for the remaining pg_net ACL; do not move the extension without a cron/integration migration plan.
+2. Merge PR #116 to `feature/all-plus-roadmap-phase0` to trigger the single Vercel production deployment.
+3. Verify production routes/headers, DB grants and RLS, Edge Function versions, public submission/review/favorite flows, and live push subscribe/status/unsubscribe/delivery with a real browser.
+4. Enable Leaked Password Protection in Supabase Auth after signup/reset testing.
+5. Arrange a Supabase platform-owner action for the remaining pg_net ACL; do not move the extension without a cron/integration migration plan.
