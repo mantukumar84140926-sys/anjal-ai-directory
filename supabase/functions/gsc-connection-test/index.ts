@@ -1,5 +1,4 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ADMIN_EMAIL = "mantukumar84140926@gmail.com";
 const ALLOWED_ORIGIN = "https://anjal-ai-directory.vercel.app";
@@ -28,19 +27,23 @@ Deno.serve(async (req: Request) => {
   if (!token) return respond({ error: "Sign in is required." }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !serviceKey) {
-    return respond({ ok: false, stage: "configuration", error: "Supabase admin authentication is not configured." }, 503);
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!supabaseUrl || !anonKey) {
+    return respond({ ok: false, stage: "configuration", error: "Supabase Auth validation is not configured." }, 503);
   }
 
-  const admin = createClient(supabaseUrl, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
+  const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+    headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(8000),
   });
-  const { data: authData, error: authError } = await admin.auth.getUser(token);
-  if (authError || !authData.user?.email) {
+  if (!authResponse.ok) {
     return respond({ error: "Your session could not be validated. Please sign in again." }, 401);
   }
-  if (authData.user.email.trim().toLowerCase() !== ADMIN_EMAIL) {
+  const authUser = await authResponse.json();
+  if (typeof authUser.email !== "string" || !authUser.email.trim()) {
+    return respond({ error: "Your session does not include a verified account email." }, 401);
+  }
+  if (authUser.email.trim().toLowerCase() !== ADMIN_EMAIL) {
     return respond({ error: "This account is not authorized to inspect Search Console properties." }, 403);
   }
 
