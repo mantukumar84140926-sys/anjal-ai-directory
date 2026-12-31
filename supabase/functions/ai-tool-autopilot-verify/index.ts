@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 import webpush from "npm:web-push@3.6.7";
+import { constantTimeEqual, isAllowedPushEndpoint } from "../_shared/push-security.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://anjal-ai-directory.vercel.app",
@@ -345,6 +346,12 @@ async function deliverPendingToolNotifications(supabase: any) {
       });
       let failed = 0;
       for (const row of subscriptions) {
+        // Old rows may predate strict host validation. Never let web-push make
+        // a server-side request to an arbitrary endpoint stored in the DB.
+        if (!isAllowedPushEndpoint(row.subscription?.endpoint)) {
+          await supabase.from("push_subscriptions").delete().eq("id", row.id);
+          continue;
+        }
         try {
           await webpush.sendNotification(row.subscription, payload);
         } catch (error) {
@@ -396,7 +403,7 @@ Deno.serve(async (req: Request) => {
   if (configError || !config?.secret_hash) return json({ error: "Server configuration incomplete" }, 503);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(supplied));
   const suppliedHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-  if (suppliedHash !== config.secret_hash) return json({ error: "Unauthorized" }, 401);
+  if (!constantTimeEqual(suppliedHash, config.secret_hash)) return json({ error: "Unauthorized" }, 401);
 
   const run = await supabase.from("ai_tool_discovery_runs").insert({ status: "running", sources_checked: 0 })
     .select("id").single();

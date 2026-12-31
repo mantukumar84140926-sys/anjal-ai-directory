@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { constantTimeEqual } from "../_shared/push-security.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -70,7 +71,7 @@ Deno.serve(async (req: Request) => {
   if (cfgErr || !cfg?.secret_hash) return json({error:"Auth configuration unavailable"},503);
   const digest = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(supplied));
   const hash = Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-  if (hash !== cfg.secret_hash) return json({error:"Unauthorized"},401);
+  if (!constantTimeEqual(hash, cfg.secret_hash)) return json({error:"Unauthorized"},401);
 
   const {data:sources,error:sourcesErr} = await supabase.from("seo_competitor_sources")
     .select("id,domain,sitemap_url").eq("active",true);
