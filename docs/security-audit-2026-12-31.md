@@ -33,6 +33,9 @@ Do not blanket-revoke yet. Verify each Edge Function, scheduled worker, SQL func
 - `tool_submissions` and `tool_claims`: anonymous/authenticated INSERT policies restricted to pending status; review for spam controls and ensure no unintended SELECT/UPDATE/DELETE grant is relied on.
 - `tool_events`: public INSERT policy uses `WITH CHECK (true)`; validate payload shape, size, and rate limits in the ingestion path.
 
+### Review table grants mismatch
+A focused read of Postgres logs found repeated `permission denied for table tool_reviews` errors on authenticated PostgREST SELECT requests. The live grants inspection showed `authenticated` had DELETE but lacked SELECT, INSERT, and UPDATE, despite the component relying on public approved-review reads, own-review reads, and authenticated pending-review submissions. Existing RLS policies correctly scope those operations. A migration was added to this security branch to restore only the grants required by the current UI while keeping RLS as the row-level authorization boundary. This migration has not been applied to production.
+
 ### Push subscription endpoint
 The deployed `push-subscriptions` Edge Function has JWT verification disabled and uses the service-role key. CORS restricts browser origins, but CORS is not authentication. Its public actions include config, status, subscribe, and unsubscribe. Unsubscribe deletes by endpoint alone, so anyone who obtains a subscription endpoint can disable it. The config action is intentionally public for the VAPID public key, but it should be rate-limited.
 
@@ -56,6 +59,6 @@ Supabase logs queried for the latest available 24-hour window: 1,248 edge log ev
 1. Map every internal table to exact Edge Function/RPC caller and confirm service-role usage.
 2. Test public submission/review/favorite/event paths using anon and authenticated clients.
 3. Implement subscription management token + rate limit as a coordinated DB/client/function change.
-4. Commit a package lockfile and remediate npm audit findings.
+4. Commit a package lockfile and remediate npm audit findings; current CI creates a temporary lockfile because the repository does not yet track one.
 5. Verify new Vercel headers on a preview deployment before production.
 6. Enable leaked-password protection and move pg_net only after dependency checks.
