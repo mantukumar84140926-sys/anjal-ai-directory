@@ -1,4 +1,3 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { constantTimeEqual } from "../_shared/push-security.ts";
 
 const corsHeaders = {
