@@ -3,7 +3,7 @@ name: CodeQL security analysis
 on:
   pull_request:
   push:
-    branches: [main, master, feature/all-plus-roadmap-phase0]
+    branches: [main, master, feature/all-plus-roadmap-phase0, security/hardening-audit-dec-2026]
   schedule:
     - cron: "41 4 * * 2"
   workflow_dispatch:
