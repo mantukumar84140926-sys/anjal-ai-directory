@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 import webpush from "npm:web-push@3.6.7";
+import { isAllowedPushEndpoint } from "../_shared/push-security.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://anjal-ai-directory.vercel.app",
@@ -21,20 +22,6 @@ function allowedHttpsUrl(raw: string): URL | null {
     if (/^(0|10|127|169\.254|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(host)) return null;
     return url;
   } catch { return null; }
-}
-
-function isAllowedPushEndpoint(raw: unknown): raw is string {
-  if (typeof raw !== "string" || raw.length > 2048) return false;
-  try {
-    const url = new URL(raw);
-    if (url.protocol !== "https:" || url.username || url.password ||
-        (url.port && url.port !== "443") || url.pathname.length < 8) return false;
-    const host = url.hostname.toLowerCase();
-    return host === "fcm.googleapis.com" ||
-      host === "updates.push.services.mozilla.com" ||
-      host === "web.push.apple.com" ||
-      host.endsWith(".notify.windows.com");
-  } catch { return false; }
 }
 
 function decodeHtml(value: string): string {
