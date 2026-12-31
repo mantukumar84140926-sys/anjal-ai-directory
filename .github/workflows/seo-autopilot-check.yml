@@ -49,6 +49,6 @@ jobs:
           deno check --config supabase/functions/seo-content-optimizer/deno.json supabase/functions/seo-content-optimizer/index.ts
           deno check --config supabase/functions/gsc-sitemap-submit/deno.json supabase/functions/gsc-sitemap-submit/index.ts
           deno check --config supabase/functions/seo-release-worker/deno.json supabase/functions/seo-release-worker/index.ts
-          deno check --config supabase/functions/seo-autopilot-audit/deno.json supabase/functions/seo-autopilot-audit/index.ts
+          cd supabase/functions/seo-autopilot-audit && deno check --config deno.json index.ts
           deno check supabase/functions/gsc-search-analytics-sync/index.ts supabase/functions/gsc-url-inspection-sync/index.ts
           deno check supabase/functions/send-daily-push/index.ts
