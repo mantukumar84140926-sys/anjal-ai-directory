@@ -66,7 +66,12 @@ export default function CategoryDetail() {
   }
 
   const canonical = `${SITE_URL}/category/${category.slug}`;
-  const description = `Explore ${matches.length} ${category.name} AI tools in the Anjal AI directory. Browse independent listings, compare related tools and visit official tool websites.`;
+  const heading = category.slug === "ai-assistants" ? "AI Assistants & Chatbots" : `${category.name} AI Tools`;
+  const description = matches.length === 0
+    ? `${category.name} AI tools are being organized in the Anjal AI directory. Explore related categories and official product listings while this collection is expanded.`
+    : category.slug === "ai-assistants"
+      ? `Explore ${matches.length} AI assistants and chatbots in the Anjal AI directory. Browse independent listings, compare related tools and visit official websites.`
+      : `Explore ${matches.length} ${category.name} AI tools in the Anjal AI directory. Browse independent listings, compare related tools and visit official tool websites.`;
   const guide = editorialGuides[category.slug];
   const itemList = matches.slice(0, 50).map((tool, index) => ({
     "@type": "ListItem",
@@ -79,14 +84,14 @@ export default function CategoryDetail() {
     "@graph": [
       {
         "@type": "CollectionPage",
-        name: `${category.name} AI Tools | Anjal AI`,
+        name: `${heading} | Anjal AI`,
         description,
         url: canonical,
         isPartOf: { "@type": "WebSite", name: "Anjal AI", url: SITE_URL }
       },
       {
         "@type": "ItemList",
-        name: `${category.name} AI tools`,
+        name: heading,
         numberOfItems: matches.length,
         itemListElement: itemList
       },
@@ -101,13 +106,13 @@ export default function CategoryDetail() {
   };
 
   return <main className="mx-auto max-w-7xl px-4 py-10">
-    <SEO title={`${category.name} AI Tools | Anjal AI`} description={description} canonical={canonical} jsonLd={jsonLd} />
+    <SEO title={`${heading} | Anjal AI`} description={description} canonical={canonical} noindex={matches.length === 0} jsonLd={jsonLd} />
     <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-slate">
       <Link to="/" className="hover:text-teal">AI Tools</Link><span>›</span><span className="font-medium text-ink dark:text-white">{category.name}</span>
     </nav>
     <section className="mt-6 rounded-3xl border border-line bg-white p-7 shadow-card dark:border-line-dark dark:bg-surface-dark">
       <Link to="/" className="inline-flex items-center gap-2 text-sm text-slate hover:text-teal"><ArrowLeft className="h-4 w-4" /> All AI tools</Link>
-      <h1 className="mt-5 text-4xl font-semibold sm:text-5xl">{category.name} AI Tools</h1>
+      <h1 className="mt-5 text-4xl font-semibold sm:text-5xl">{heading}</h1>
       <p className="mt-4 max-w-3xl text-slate">{description}</p>
       <div className="mt-4 flex flex-wrap gap-2 text-sm text-slate"><span>{matches.length} tools in this category</span><Link to="/finder" className="text-teal hover:underline">Find a tool</Link><Link to="/" className="text-teal hover:underline">Browse all tools</Link></div>
     </section>

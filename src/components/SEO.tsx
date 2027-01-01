@@ -49,6 +49,7 @@ export function SEO({ title, description, canonical, noindex = false, jsonLd }: 
     link.href = canonicalUrl;
     let script = document.getElementById("anjal-jsonld") as HTMLScriptElement | null;
     if (jsonLd) {
+      document.head.querySelectorAll('script[type="application/ld+json"]:not(#anjal-jsonld)').forEach(node => node.remove());
       if (!script) { script = document.createElement("script"); script.id = "anjal-jsonld"; script.type = "application/ld+json"; document.head.appendChild(script); }
       script.textContent = JSON.stringify(jsonLd);
     } else if (script) script.remove();

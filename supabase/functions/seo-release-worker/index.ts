@@ -85,7 +85,9 @@ Deno.serve(async(req:Request)=>{
     const headSha=String(releasePR.head?.sha||"");
     const checkData=await github("/repos/"+OWNER+"/"+REPO+"/commits/"+headSha+"/check-runs");
     const checkRuns=checkData.check_runs||[];
-    const required=["build","validate","deno-check"];
+    const prFiles = await github("/repos/"+OWNER+"/"+REPO+"/pulls/"+releasePR.number+"/files?per_page=100");
+    const touchesSupabase = Array.isArray(prFiles) && prFiles.some((f:any)=>/^supabase\/(functions|migrations)\//.test(String(f.filename||"")));
+    const required = touchesSupabase ? ["build","validate","deno-check"] : ["build","validate"];
     const ready=required.every((n:string)=>checkRuns.some((c:any)=>c.name===n&&c.status==="completed"&&c.conclusion==="success"));
     const failed=required.some((n:string)=>checkRuns.some((c:any)=>c.name===n&&c.status==="completed"&&c.conclusion!=="success"));
     const statusData=await github("/repos/"+OWNER+"/"+REPO+"/commits/"+headSha+"/status");
@@ -151,11 +153,27 @@ Deno.serve(async(req:Request)=>{
       return json({ok:true,stage:"published_and_verified",backup_id:backup.id,merge_sha:mergeSha,production_smoke_passed:true});
     }
     try {
-      const reverted=await github("/repos/"+OWNER+"/"+REPO+"/reverts",{method:"POST",body:JSON.stringify({commit_sha:mergeSha})});
-      await db.from("seo_release_backups").update({status:"rolled_back",snapshot:{...(backup.snapshot||{}),rollback_sha:reverted.sha||null},checks:{...(backup.checks||{}),production_smoke_passed:false,rollback_commit_created:true,rollback_reason:failure}}).eq("id",backup.id);
+      const previousOverrides = backup.snapshot?.previous_overrides;
+      if (!previousOverrides || typeof previousOverrides !== "object" || Array.isArray(previousOverrides)) {
+        throw new Error("Backup snapshot missing previous_overrides for rollback");
+      }
+      const currentRegistry = await github("/repos/"+OWNER+"/"+REPO+"/contents/"+FILE_PATH+"?ref=main");
+      if (!currentRegistry.sha) throw new Error("Could not read current registry SHA for rollback");
+      const rollbackContent = JSON.stringify(previousOverrides,null,2)+"\n";
+      const reverted = await github("/repos/"+OWNER+"/"+REPO+"/contents/"+FILE_PATH,{
+        method:"PUT",
+        body:JSON.stringify({
+          message:"SEO Autopilot: rollback metadata release "+mergeSha.slice(0,7),
+          content:encodeBase64(rollbackContent),
+          sha:currentRegistry.sha,
+          branch:"main"
+        })
+      });
+      const rollbackSha = reverted.commit?.sha || null;
+      await db.from("seo_release_backups").update({status:"rolled_back",snapshot:{...(backup.snapshot||{}),rollback_sha:rollbackSha},checks:{...(backup.checks||{}),production_smoke_passed:false,rollback_commit_created:true,rollback_reason:failure}}).eq("id",backup.id);
       const ids=backup.snapshot?.proposal_ids||[];
       if(ids.length) await db.from("seo_content_change_proposals").update({status:"rolled_back"}).in("id",ids);
-      return json({ok:false,stage:"production_smoke_failed_rolled_back",backup_id:backup.id,reason:failure,rollback_sha:reverted.sha||null},502);
+      return json({ok:false,stage:"production_smoke_failed_rolled_back",backup_id:backup.id,reason:failure,rollback_sha:rollbackSha},502);
     } catch(error) {
       await db.from("seo_release_backups").update({status:"blocked",checks:{...(backup.checks||{}),production_smoke_passed:false,rollback_failed:true,rollback_error:String(error).slice(0,400),rollback_reason:failure}}).eq("id",backup.id);
       return json({ok:false,stage:"production_smoke_failed_rollback_blocked",backup_id:backup.id,reason:failure},502);
