@@ -200,6 +200,9 @@ export function PushNotifications() {
     }
   };
 
+  // Once Anjal alerts are active, dismiss the floating prompt entirely.
+  if (enabled) return null;
+
   return <div className="fixed bottom-4 left-4 right-4 z-[100] mx-auto max-w-xl rounded-2xl border-2 border-teal/40 bg-white p-4 shadow-2xl dark:border-teal/50 dark:bg-surface-dark sm:p-5">
     <div className="flex items-start gap-3">
       <span className="rounded-xl bg-teal/10 p-2.5 text-teal"><Bell className="h-6 w-6" /></span>
