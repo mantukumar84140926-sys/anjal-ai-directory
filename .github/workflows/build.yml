@@ -2,9 +2,9 @@ name: Build Anjal AI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/all-plus-roadmap-phase0]
   pull_request:
-    branches: [main]
+    branches: [main, feature/all-plus-roadmap-phase0]
 
 jobs:
   build:

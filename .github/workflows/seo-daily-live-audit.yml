@@ -1,0 +1,37 @@
+name: Daily Live Technical SEO Audit
+
+on:
+  schedule:
+    - cron: "15 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anjal-seo-daily-live-audit
+  cancel-in-progress: false
+
+jobs:
+  daily-live-seo-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run live technical SEO audit
+        run: node scripts/seo-live-audit.mjs
+
+      - name: Upload daily SEO report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: anjal-seo-daily-live-report
+          path: seo-reports/
+          retention-days: 30

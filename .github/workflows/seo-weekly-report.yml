@@ -1,0 +1,37 @@
+name: Weekly SEO Report & Link Audit
+
+on:
+  schedule:
+    - cron: "45 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anjal-seo-weekly-report
+  cancel-in-progress: false
+
+jobs:
+  weekly-seo-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run weekly full-sitemap SEO & internal-link audit
+        run: node scripts/seo-live-audit.mjs --weekly
+
+      - name: Upload weekly SEO report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: anjal-seo-weekly-report
+          path: seo-reports/
+          retention-days: 90
