@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import { constantTimeEqual } from "../_shared/push-security.ts";
 
 const SITE_ORIGIN = "https://anjal-ai-directory.vercel.app";
 const MAX_URLS_PER_RUN = 80;
@@ -91,8 +92,9 @@ async function readTextLimited(response: Response, maxBytes: number): Promise<st
 }
 
 async function fetchSameSite(rawUrl: string, maxBytes = MAX_HTML_BYTES): Promise<{ ok: boolean; status: number; url: string; html: string; error?: string }> {
-  let current = sameSiteUrl(rawUrl);
-  if (!current) return { ok: false, status: 0, url: rawUrl, html: "", error: "URL is outside the audited site" };
+  const initialUrl = sameSiteUrl(rawUrl);
+  if (!initialUrl) return { ok: false, status: 0, url: rawUrl, html: "", error: "URL is outside the audited site" };
+  let current: URL = initialUrl;
   for (let attempt = 0; attempt < 4; attempt++) {
     let response: Response;
     try {
@@ -106,7 +108,7 @@ async function fetchSameSite(rawUrl: string, maxBytes = MAX_HTML_BYTES): Promise
     }
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
-      const next = location ? sameSiteUrl(location, current.toString()) : null;
+      const next: URL | null = location ? sameSiteUrl(location, current.toString()) : null;
       if (!next) return { ok: false, status: response.status, url: current.toString(), html: "", error: "Redirect leaves the canonical site origin" };
       current = next;
       continue;
@@ -248,7 +250,7 @@ Deno.serve(async (req: Request) => {
   if (configError || !config?.secret_hash) return json({ error: "Server configuration incomplete" }, 503);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(supplied));
   const suppliedHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-  if (suppliedHash !== config.secret_hash) return json({ error: "Unauthorized" }, 401);
+  if (!constantTimeEqual(suppliedHash, config.secret_hash)) return json({ error: "Unauthorized" }, 401);
 
   const recent = await supabase.from("seo_autopilot_runs").select("id")
     .eq("status", "running").gte("started_at", new Date(Date.now() - 60 * 60 * 1000).toISOString())

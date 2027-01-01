@@ -1,0 +1,37 @@
+name: Security checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, master, feature/all-plus-roadmap-phase0, security/hardening-audit-dec-2026]
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'feature/all-plus-roadmap-phase0' || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Generate a temporary lockfile for dependency resolution
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install dependencies from lockfile
+        run: npm ci
+      - name: Audit npm dependencies
+        run: npm audit --audit-level=moderate
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        run: npm run build

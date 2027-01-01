@@ -5,15 +5,20 @@ on:
     paths:
       - "supabase/functions/ai-tool-autopilot-discover/**"
       - "supabase/functions/ai-tool-autopilot-verify/**"
-      - "supabase/functions/ai-tool-autopilot-verify/**"
+      - "supabase/functions/push-subscriptions/**"
+      - "supabase/functions/_shared/push-security.*"
       - ".github/workflows/ai-tool-autopilot-check.yml"
   push:
     branches:
       - main
       - feature/ai-autopilot-foundation
+      - feature/all-plus-roadmap-phase0
+      - security/hardening-audit-dec-2026
     paths:
       - "supabase/functions/ai-tool-autopilot-discover/**"
       - "supabase/functions/ai-tool-autopilot-verify/**"
+      - "supabase/functions/push-subscriptions/**"
+      - "supabase/functions/_shared/push-security.*"
       - ".github/workflows/ai-tool-autopilot-check.yml"
 
 permissions:
@@ -21,7 +26,7 @@ permissions:
 
 jobs:
   deno-check:
-    name: Type-check discovery Edge Function
+    name: Type-check and test push security
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -30,5 +35,9 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check function
-        run: deno check --config supabase/functions/ai-tool-autopilot-verify/deno.json supabase/functions/ai-tool-autopilot-discover/index.ts supabase/functions/ai-tool-autopilot-verify/index.ts
+      - name: Type-check Edge Functions
+        run: |
+          deno check --config supabase/functions/ai-tool-autopilot-verify/deno.json supabase/functions/ai-tool-autopilot-discover/index.ts supabase/functions/ai-tool-autopilot-verify/index.ts
+          deno check --config supabase/functions/push-subscriptions/deno.json supabase/functions/push-subscriptions/index.ts
+      - name: Test push security helpers
+        run: deno test supabase/functions/_shared/push-security.test.ts

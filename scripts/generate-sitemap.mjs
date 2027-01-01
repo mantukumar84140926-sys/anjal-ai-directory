@@ -111,7 +111,8 @@ if (supabaseUrl && supabaseKey) {
 // lets prerendered tool routes remain usable if the browser-side Supabase request fails.
 const generatedToolsPath = path.join(root, "src", "data", "autopilotTools.generated.json");
 fs.writeFileSync(generatedToolsPath, JSON.stringify(autopilotTools, null, 2) + "\n");
-const urls = ["/", "/finder", "/prompts", ...categorySlugs.map(slug => `/category/${slug}`), ...indexableToolSlugs.map(slug => `/tool/${slug}`), ...autopilotToolSlugs.map(slug => `/tool/${slug}`), ...curatedPromptSlugs.map(slug => `/prompt/${slug}`)];
+const featureLandingSlugs = ["doctor", "compare", "radar", "trust"];
+const urls = ["/", "/finder", "/prompts", ...featureLandingSlugs.map(slug => `/${slug}`), ...categorySlugs.map(slug => `/category/${slug}`), ...indexableToolSlugs.map(slug => `/tool/${slug}`), ...autopilotToolSlugs.map(slug => `/tool/${slug}`), ...curatedPromptSlugs.map(slug => `/prompt/${slug}`)];
 const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url => `  <url><loc>${origin}${url}</loc></url>`).join("\n")}\n</urlset>\n`;
 fs.mkdirSync(path.join(root, "public"), { recursive: true });
 fs.writeFileSync(path.join(root, "public", "sitemap-static.xml"), xml);

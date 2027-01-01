@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { constantTimeEqual } from "../_shared/push-security.ts";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-autopilot-secret","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
 Deno.serve(async(req:Request)=>{
@@ -12,7 +13,7 @@ Deno.serve(async(req:Request)=>{
  if(cfgErr||!cfg?.secret_hash)return json({ok:false,error:"Auth configuration unavailable"},503);
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(supplied));
  const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
- if(hash!==cfg.secret_hash)return json({ok:false,error:"Unauthorized"},401);
+ if (!constantTimeEqual(hash, cfg.secret_hash))return json({ok:false,error:"Unauthorized"},401);
  const site="https://anjal-ai-directory.vercel.app/";
  const sitemap="https://anjal-ai-directory.vercel.app/sitemap.xml";
  const configured=Deno.env.get("GOOGLE_SEARCH_CONSOLE_SITE_URL");

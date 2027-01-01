@@ -6,16 +6,33 @@ on:
       - "supabase/functions/seo-content-optimizer/**"
       - "supabase/functions/gsc-sitemap-submit/**"
       - "supabase/functions/seo-release-worker/**"
+      - "supabase/functions/seo-autopilot-audit/**"
+      - "supabase/functions/gsc-search-analytics-sync/**"
+      - "supabase/functions/gsc-url-inspection-sync/**"
+      - "supabase/functions/send-daily-push/**"
+      - "supabase/functions/gsc-connection-test/**"
+      - "supabase/functions/_shared/push-security.*"
       - "supabase/migrations/**"
       - ".github/workflows/seo-autopilot-check.yml"
   push:
-    branches: [main, seo-autopilot-engine]
+    branches:
+      - main
+      - seo-autopilot-engine
+      - feature/all-plus-roadmap-phase0
+      - security/hardening-audit-dec-2026
     paths:
       - "supabase/functions/seo-competitor-gap-research/**"
       - "supabase/functions/seo-content-optimizer/**"
       - "supabase/functions/gsc-sitemap-submit/**"
       - "supabase/functions/seo-release-worker/**"
+      - "supabase/functions/seo-autopilot-audit/**"
+      - "supabase/functions/gsc-search-analytics-sync/**"
+      - "supabase/functions/gsc-url-inspection-sync/**"
+      - "supabase/functions/send-daily-push/**"
+      - "supabase/functions/gsc-connection-test/**"
+      - "supabase/functions/_shared/push-security.*"
       - "supabase/migrations/**"
+      - ".github/workflows/seo-autopilot-check.yml"
 permissions:
   contents: read
 jobs:
@@ -32,3 +49,7 @@ jobs:
           deno check --config supabase/functions/seo-content-optimizer/deno.json supabase/functions/seo-content-optimizer/index.ts
           deno check --config supabase/functions/gsc-sitemap-submit/deno.json supabase/functions/gsc-sitemap-submit/index.ts
           deno check --config supabase/functions/seo-release-worker/deno.json supabase/functions/seo-release-worker/index.ts
+          (cd supabase/functions/seo-autopilot-audit && deno fmt index.ts)
+          deno check --config supabase/functions/gsc-search-analytics-sync/deno.json supabase/functions/gsc-search-analytics-sync/index.ts supabase/functions/gsc-url-inspection-sync/index.ts
+          deno check --config supabase/functions/send-daily-push/deno.json supabase/functions/send-daily-push/index.ts
+          (cd supabase/functions/gsc-connection-test && deno check --config deno.json index.ts)

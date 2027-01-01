@@ -21,6 +21,36 @@ export interface Tool {
   dataSourceNote?: string;
   verificationScope?: string;
   lastVerified?: string;
+  publishedAt?: string;
+  verificationEvidence?: {
+    checkedAt?: string;
+    homepageReachable?: boolean;
+    homepageTitle?: string;
+    homepageDescription?: string;
+    verifiedFeatures?: string[];
+    githubReadmeChecked?: boolean;
+    githubReadmeUrl?: string | null;
+    aiRelevance?: boolean;
+    sourceEvidencePresent?: boolean;
+    qualityScore?: number;
+    scoreBreakdown?: {
+      httpsUrl: boolean;
+      homepageReachable: boolean;
+      descriptionQuality: boolean;
+      aiRelevance: boolean;
+      productIdentityMatch: boolean;
+      sourceEvidencePresent: boolean;
+    };
+    publishedAutomatically?: boolean;
+    manualRecheck?: {
+      checkedAt?: string;
+      homepageReachable?: boolean;
+      homepageTitle?: string;
+      homepageDescription?: string;
+      observedFeatures?: string[];
+      status?: string;
+    };
+  };
   seoTitle?: string;
   seoDescription?: string;
 }

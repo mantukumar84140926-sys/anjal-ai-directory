@@ -45,14 +45,17 @@ const categoryMap: Record<string, string> = {
   "other": "other"
 };
 
-const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export const normalizeToolName = (value: string) =>
+  value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-const normalizeUrl = (value: string) => {
+export const normalizeToolWebsiteIdentity = (value: string) => {
   try {
-    const u = new URL(value);
-    return (u.hostname + u.pathname).toLowerCase().replace(/\/+$/, "");
+    const url = new URL(value);
+    const hostname = url.hostname.replace(/^www\./i, "").toLowerCase();
+    const pathname = url.pathname.replace(/\/+$/, "").toLowerCase();
+    return hostname + pathname;
   } catch {
-    return value.toLowerCase().trim();
+    return value.toLowerCase().trim().replace(/\/+$/, "");
   }
 };
 
@@ -61,8 +64,8 @@ const seenUrls = new Set<string>();
 
 export const tools: Tool[] = raw
   .filter((x: any) => {
-    const name = normalize(String(x.name || ""));
-    const url = normalizeUrl(String(x.website || ""));
+    const name = normalizeToolName(String(x.name || ""));
+    const url = normalizeToolWebsiteIdentity(String(x.website || ""));
     if (!name || !url || seenNames.has(name) || seenUrls.has(url)) return false;
     seenNames.add(name);
     seenUrls.add(url);

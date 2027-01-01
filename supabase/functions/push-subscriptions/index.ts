@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { constantTimeEqual, isAllowedPushEndpoint, trustedClientIp } from "../_shared/push-security.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://anjal-ai-directory.vercel.app",
@@ -9,64 +10,119 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
+const encoder = new TextEncoder();
+
+async function sha256(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+function validToken(value: unknown): value is string {
+  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (req.headers.get("origin") !== "https://anjal-ai-directory.vercel.app") {
+    return json({ error: "Origin not allowed" }, 403);
+  }
+  const length = Number(req.headers.get("content-length") || 0);
+  if (length > 16_384) return json({ error: "Request too large" }, 413);
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !serviceKey) return json({ error: "Push service is not configured" }, 503);
 
   try {
-    const body = await req.json();
+    if (!req.body) return json({ error: "Request body required" }, 400);
+    const reader = req.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 16_384) {
+        await reader.cancel();
+        return json({ error: "Request too large" }, 413);
+      }
+      chunks.push(value);
+    }
+    const raw = new TextDecoder().decode(
+      chunks.reduce((buffer, chunk) => {
+        const next = new Uint8Array(buffer.length + chunk.length);
+        next.set(buffer); next.set(chunk, buffer.length); return next;
+      }, new Uint8Array()),
+    );
+    const body = JSON.parse(raw);
     const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+    const action = body?.action;
+    if (!["config", "status", "subscribe", "unsubscribe"].includes(action)) {
+      return json({ error: "Unknown action" }, 400);
+    }
+    const clientIp = trustedClientIp(req.headers);
+    if (!clientIp) return json({ error: "Unable to establish a trusted client address" }, 503);
+    const rateKey = await sha256(clientIp);
+    const { data: allowed, error: rateError } = await admin.rpc("consume_push_subscription_rate_limit", {
+      p_key_hash: rateKey, p_action: action,
+    });
+    if (rateError) throw rateError;
+    if (allowed !== true) return json({ error: "Too many requests. Please wait and try again." }, 429);
 
-    if (body.action === "config") {
+    if (action === "config") {
       const { data, error } = await admin.rpc("get_push_runtime_config");
       if (error || !data?.vapid_public_key) return json({ error: "Push notifications are not configured" }, 503);
       return json({ vapidPublicKey: data.vapid_public_key });
     }
-
-    if (body.action === "status") {
-      if (typeof body.endpoint !== "string" || !body.endpoint.startsWith("https://")) {
-        return json({ error: "Invalid endpoint" }, 400);
-      }
-      const { data, error } = await admin.from("push_subscriptions")
-        .select("endpoint")
-        .eq("endpoint", body.endpoint)
-        .eq("enabled", true)
-        .maybeSingle();
-      if (error) throw error;
-      return json({ subscribed: Boolean(data) });
+    const requestedEndpoint = action === "subscribe"
+      ? body.subscription?.endpoint
+      : body.endpoint;
+    if (!isAllowedPushEndpoint(requestedEndpoint) ||
+        (action === "subscribe" && body.endpoint && body.endpoint !== requestedEndpoint)) {
+      return json({ error: "Invalid endpoint" }, 400);
     }
 
-    if (body.action === "subscribe") {
+    if (action === "subscribe") {
       const sub = body.subscription;
-      if (!sub?.endpoint || typeof sub.endpoint !== "string" ||
-          !sub.endpoint.startsWith("https://") || !sub.keys?.p256dh || !sub.keys?.auth) {
+      if (!sub?.keys || typeof sub.keys.p256dh !== "string" || sub.keys.p256dh.length < 80 ||
+          sub.keys.p256dh.length > 100 || !/^[A-Za-z0-9_-]+$/.test(sub.keys.p256dh) ||
+          typeof sub.keys.auth !== "string" || sub.keys.auth.length < 20 ||
+          sub.keys.auth.length > 30 || !/^[A-Za-z0-9_-]+$/.test(sub.keys.auth) ||
+          !validToken(body.managementToken)) {
         return json({ error: "Invalid push subscription" }, 400);
       }
       const timezone = typeof body.timezone === "string" && body.timezone.length <= 80
         ? body.timezone : "Asia/Kolkata";
-      const { error } = await admin.from("push_subscriptions").upsert({
+      const tokenHash = await sha256(body.managementToken);
+      // Never replace an existing endpoint's management token without proving
+      // possession of its current token. A blind upsert would let anyone who
+      // learns an endpoint take over its unsubscribe/status capability.
+      const { error } = await admin.from("push_subscriptions").insert({
         endpoint: sub.endpoint, subscription: sub, timezone, enabled: true,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: "endpoint" });
-      if (error) throw error;
-      return json({ ok: true });
-    }
-
-    if (body.action === "unsubscribe") {
-      if (typeof body.endpoint !== "string" || !body.endpoint.startsWith("https://")) {
-        return json({ error: "Invalid endpoint" }, 400);
+        management_token_hash: tokenHash, updated_at: new Date().toISOString(),
+      });
+      if (error?.code === "23505") {
+        return json({ error: "This push endpoint is already registered. Verify or remove its existing subscription first." }, 409);
       }
-      const { error } = await admin.from("push_subscriptions").delete().eq("endpoint", body.endpoint);
       if (error) throw error;
       return json({ ok: true });
     }
 
-    return json({ error: "Unknown action" }, 400);
+    if (!validToken(body.managementToken)) return json({ error: "Subscription authorization failed" }, 403);
+    const tokenHash = await sha256(body.managementToken);
+    const { data, error } = await admin.from("push_subscriptions")
+      .select("management_token_hash, enabled")
+      .eq("endpoint", body.endpoint)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data?.management_token_hash || !constantTimeEqual(data.management_token_hash, tokenHash)) {
+      return json({ error: "Subscription authorization failed" }, 403);
+    }
+    if (action === "status") return json({ subscribed: data.enabled === true });
+    const { error: deleteError } = await admin.from("push_subscriptions")
+      .delete().eq("endpoint", body.endpoint).eq("management_token_hash", tokenHash);
+    if (deleteError) throw deleteError;
+    return json({ ok: true });
   } catch (error) {
     console.error("push-subscriptions error", error);
     return json({ error: "Could not update notification subscription" }, 500);
