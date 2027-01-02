@@ -19,7 +19,7 @@ create table if not exists public.video_trend_packs (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (duplicate_of is null or duplicate_of <> id),
-  check (status <> 'published' or (quality_score >= 80 and license_review_status in ('passed', 'not_required')))
+  check (status <> 'published' or (quality_score is not null and quality_score >= 80 and license_review_status in ('passed', 'not_required')))
 );
 
 create index if not exists video_trend_packs_status_idx
@@ -43,7 +43,7 @@ create table if not exists public.video_trend_pack_localizations (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (pack_id, locale),
-  check (translation_status <> 'published' or quality_score >= 85)
+  check (translation_status <> 'published' or (quality_score is not null and quality_score >= 85))
 );
 
 create index if not exists video_trend_localizations_locale_idx
@@ -154,6 +154,10 @@ revoke all on public.video_trend_pipeline_runs from anon, authenticated;
 grant select on public.video_trend_packs to anon, authenticated;
 grant select on public.video_trend_pack_localizations to anon, authenticated;
 grant select on public.video_trend_assets to anon, authenticated;
+grant all on public.video_trend_packs to service_role;
+grant all on public.video_trend_pack_localizations to service_role;
+grant all on public.video_trend_assets to service_role;
+grant all on public.video_trend_pipeline_runs to service_role;
 
 comment on table public.video_trend_packs is
   'AI Video Trend Studio canonical packs; public visibility is restricted to quality- and license-approved published rows.';
