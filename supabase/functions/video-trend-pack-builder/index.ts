@@ -20,16 +20,16 @@ const clean = (value: string, max: number) =>
 function chooseSceneCount(title: string, summary: string) {
   const brief = `${title} ${summary}`.toLowerCase();
   // Respect an explicit duration when the idea provides one.
-  const durationMatch = brief.match(/\\b(\\d{1,3})\\s*(seconds?|secs?|s)\\b/);
-  const minuteMatch = brief.match(/\\b(\\d{1,2})\\s*(minutes?|mins?)\\b/);
+  const durationMatch = brief.match(/\b(\d{1,3})\s*(seconds?|secs?|s)\b/);
+  const minuteMatch = brief.match(/\b(\d{1,2})\s*(minutes?|mins?)\b/);
   const explicitSeconds = durationMatch ? Number(durationMatch[1]) : minuteMatch ? Number(minuteMatch[1]) * 60 : null;
   if (explicitSeconds !== null && Number.isFinite(explicitSeconds)) {
     return Math.max(1, Math.min(10, Math.ceil(Math.max(5, explicitSeconds) / 8)));
   }
-  if (/\\b(quick|micro|one[- ]shot|single scene|5.?second|6.?second|7.?second|8.?second)\\b/.test(brief)) return 1;
-  if (/\\b(ultra short|very short|10.?second|15.?second|quick reel)\\b/.test(brief)) return 2;
-  if (/\\b(epic|cinematic|storytelling|short film|mini movie|transformation journey|multi[- ]chapter)\\b/.test(brief)) return 6;
-  if (/\\b(long form|music video|trailer|sequence|narrative arc)\\b/.test(brief)) return 8;
+  if (/\b(quick|micro|one[- ]shot|single scene|5.?second|6.?second|7.?second|8.?second)\b/.test(brief)) return 1;
+  if (/\b(ultra short|very short|10.?second|15.?second|quick reel)\b/.test(brief)) return 2;
+  if (/\b(epic|cinematic|storytelling|short film|mini movie|transformation journey|multi[- ]chapter)\b/.test(brief)) return 6;
+  if (/\b(long form|music video|trailer|sequence|narrative arc)\b/.test(brief)) return 8;
   // Ordinary social videos receive a compact 3–5 scene structure based on brief richness.
   const detail = clean(summary, 900).length;
   return detail > 420 ? 5 : detail > 180 ? 4 : 3;
