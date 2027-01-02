@@ -31,3 +31,6 @@ The workflow safely skips if either GitHub Actions repository secret is missing:
 For an actual run, both Edge Functions must first be deployed and the database migration applied. Configure `VIDEO_TREND_CRON_SECRET` as a private Edge Function secret in Supabase and as a GitHub Actions repository secret with the same value. Configure `SUPABASE_URL` only as a GitHub Actions repository secret; `SUPABASE_SERVICE_ROLE_KEY` belongs only in Supabase Edge Function secrets and must never be copied into GitHub Actions.
 
 GitHub scheduled workflows run from the repository's default branch. This schedule will therefore become active only after the workflow is merged to the default branch. Until private secrets and deployed workers exist, the workflow is inert and does not publish anything.
+
+## Deployment authentication mode
+Deploy this function with Supabase Edge Function JWT verification disabled at the gateway (CLI: `supabase functions deploy video-trend-research --no-verify-jwt`). The function itself verifies the private `x-video-trend-secret` header using constant-time comparison. Do not expose or place the service-role key in the caller or GitHub Actions workflow.
