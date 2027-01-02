@@ -118,6 +118,9 @@ Deno.serve(async (req: Request) => {
         .insert({
           slug: `${slug}-${hash.slice(0, 8)}`,
           source_url: sourceUrl,
+          source_provider: "hacker_news_algolia",
+          source_metadata: { points: candidate.points, comments: candidate.comments, age_hours: candidate.age_hours, matched_queries: candidate.matched_queries },
+          research_score: candidate.signal_score,
           trend_summary: candidate.summary,
           content_hash: hash,
           status: "draft",
