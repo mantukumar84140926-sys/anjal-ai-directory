@@ -24,7 +24,7 @@ function chooseSceneCount(title: string, summary: string) {
   const minuteMatch = brief.match(/\b(\d{1,2})\s*(minutes?|mins?)\b/);
   const explicitSeconds = durationMatch ? Number(durationMatch[1]) : minuteMatch ? Number(minuteMatch[1]) * 60 : null;
   if (explicitSeconds !== null && Number.isFinite(explicitSeconds)) {
-    return Math.max(1, Math.min(10, Math.ceil(Math.max(5, explicitSeconds) / 8)));
+    return Math.max(1, Math.min(30, Math.ceil(Math.max(5, explicitSeconds) / 8)));
   }
   if (/\b(quick|micro|one[- ]shot|single scene|5.?second|6.?second|7.?second|8.?second)\b/.test(brief)) return 1;
   if (/\b(ultra short|very short|10.?second|15.?second|quick reel)\b/.test(brief)) return 2;
@@ -84,7 +84,7 @@ function qualityCheck(title: string, summary: string, scenes: ReturnType<typeof 
   const checks = {
     title_present: title.trim().length >= 8,
     summary_present: summary.trim().length >= 40,
-    flexible_scene_count: scenes.length >= 1 && scenes.length <= 10,
+    flexible_scene_count: scenes.length >= 1 && scenes.length <= 30,
     continuity_guidance: scenes.every((scene) => scene.continuity_out.length > 20),
     scene_prompts_complete: scenes.every((scene) => scene.prompt.length >= 250),
     loop_ending: scenes.length > 0 && scenes[scenes.length - 1].prompt.toLowerCase().includes("loop"),
