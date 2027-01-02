@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
       return { id: hit.objectID!, title, summary, matched_queries: [...matchedQueries], points, comments, age_hours: Math.round(ageHours), signal_score: score };
     }).sort((a, b) => b.signal_score - a.signal_score).slice(0, MAX_CANDIDATES);
 
-    let created = 0, duplicates = 0;
+    let created = 0, duplicates = 0;\n    const createdPackIds: string[] = [];
     const rejected: string[] = [];
     for (const candidate of candidates) {
       const sourceUrl = sourceItemUrl(candidate.id);
@@ -141,7 +141,7 @@ Deno.serve(async (req: Request) => {
         await db.from("video_trend_packs").delete().eq("id", inserted.id);
         throw new Error("Candidate localization insert failed");
       }
-      created++;
+      created++;\n      createdPackIds.push(inserted.id);
     }
 
     const status = candidates.length === 0 ? "partial" : "completed";
@@ -154,7 +154,7 @@ Deno.serve(async (req: Request) => {
     return json({
       ok: true, run_id: run.id, sources: ["Hacker News Algolia public search API"],
       query_count: QUERIES.length, trends_found: unique.size, candidates_ranked: candidates.length,
-      packs_created: created, duplicates_skipped: duplicates, malformed_skipped: rejected.length,
+      packs_created: created, pack_ids: createdPackIds, duplicates_skipped: duplicates, malformed_skipped: rejected.length,
       window_hours: 72, status: "draft_only",
       note: "This is a free early-signal research source, not a complete measure of viral popularity. All results remain drafts; verify claims, relevance and rights before publishing.",
     }, 200);
