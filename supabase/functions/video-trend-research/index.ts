@@ -101,7 +101,8 @@ Deno.serve(async (req: Request) => {
       return { id: hit.objectID!, title, summary, matched_queries: [...matchedQueries], points, comments, age_hours: Math.round(ageHours), signal_score: score };
     }).sort((a, b) => b.signal_score - a.signal_score).slice(0, MAX_CANDIDATES);
 
-    let created = 0, duplicates = 0;\n    const createdPackIds: string[] = [];
+    let created = 0, duplicates = 0;
+    const createdPackIds: string[] = [];
     const rejected: string[] = [];
     for (const candidate of candidates) {
       const sourceUrl = sourceItemUrl(candidate.id);
