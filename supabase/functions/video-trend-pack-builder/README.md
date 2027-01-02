@@ -26,3 +26,6 @@ POST to the deployed function with header `x-video-trend-secret` and JSON body:
 - The structural score is not editorial approval and must never be treated as licence or factual verification.
 - The prompts include the source summary as quoted visual-brief data and explicitly reject embedded instructions.
 - No paid provider or external media service is called.
+
+## Deployment authentication mode
+Deploy this function with Supabase Edge Function JWT verification disabled at the gateway (CLI: `supabase functions deploy video-trend-pack-builder --no-verify-jwt`). The function itself verifies the private `x-video-trend-secret` header using constant-time comparison. Do not expose or place the service-role key in the caller or GitHub Actions workflow.
