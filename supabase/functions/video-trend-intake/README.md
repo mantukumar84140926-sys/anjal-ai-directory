@@ -45,3 +45,6 @@ The example URL is illustrative only; use a real, reviewed public source.
 - No reference video/audio generation, translation automation, license approval, or public publishing is performed here.
 - The service-role key is used only server-side. Public users cannot invoke this endpoint without the private secret.
 - A separate reviewed worker is required for trend research, prompt generation, asset ingestion, license verification and publication.
+
+## Deployment authentication mode
+Deploy this function with Supabase Edge Function JWT verification disabled at the gateway (CLI: `supabase functions deploy video-trend-intake --no-verify-jwt`). The function itself verifies the private `x-video-trend-secret` header using constant-time comparison. Do not expose or place the service-role key in the caller or GitHub Actions workflow.
