@@ -142,7 +142,8 @@ Deno.serve(async (req: Request) => {
         await db.from("video_trend_packs").delete().eq("id", inserted.id);
         throw new Error("Candidate localization insert failed");
       }
-      created++;\n      createdPackIds.push(inserted.id);
+      created++;
+      createdPackIds.push(inserted.id);
     }
 
     const status = candidates.length === 0 ? "partial" : "completed";
