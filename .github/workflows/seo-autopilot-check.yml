@@ -12,6 +12,7 @@ on:
       - "supabase/functions/send-daily-push/**"
       - "supabase/functions/gsc-connection-test/**"
       - "supabase/functions/video-trend-intake/**"
+      - "supabase/functions/video-trend-pack-builder/**"
       - "supabase/functions/_shared/push-security.*"
       - "supabase/migrations/**"
       - ".github/workflows/seo-autopilot-check.yml"
@@ -55,3 +56,4 @@ jobs:
           deno check --config supabase/functions/send-daily-push/deno.json supabase/functions/send-daily-push/index.ts
           (cd supabase/functions/gsc-connection-test && deno check --config deno.json index.ts)
           deno check --config supabase/functions/video-trend-intake/deno.json supabase/functions/video-trend-intake/index.ts
+          deno check --config supabase/functions/video-trend-pack-builder/deno.json supabase/functions/video-trend-pack-builder/index.ts
