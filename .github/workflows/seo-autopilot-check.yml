@@ -11,9 +11,13 @@ on:
       - "supabase/functions/gsc-url-inspection-sync/**"
       - "supabase/functions/send-daily-push/**"
       - "supabase/functions/gsc-connection-test/**"
+      - "supabase/functions/video-trend-intake/**"
+      - "supabase/functions/video-trend-pack-builder/**"
+      - "supabase/functions/video-trend-research/**"
       - "supabase/functions/_shared/push-security.*"
       - "supabase/migrations/**"
       - ".github/workflows/seo-autopilot-check.yml"
+      - ".github/workflows/video-trend-daily-research.yml"
   push:
     branches:
       - main
@@ -53,3 +57,6 @@ jobs:
           deno check --config supabase/functions/gsc-search-analytics-sync/deno.json supabase/functions/gsc-search-analytics-sync/index.ts supabase/functions/gsc-url-inspection-sync/index.ts
           deno check --config supabase/functions/send-daily-push/deno.json supabase/functions/send-daily-push/index.ts
           (cd supabase/functions/gsc-connection-test && deno check --config deno.json index.ts)
+          deno check --config supabase/functions/video-trend-intake/deno.json supabase/functions/video-trend-intake/index.ts
+          deno check --config supabase/functions/video-trend-pack-builder/deno.json supabase/functions/video-trend-pack-builder/index.ts
+          deno check --config supabase/functions/video-trend-research/deno.json supabase/functions/video-trend-research/index.ts
