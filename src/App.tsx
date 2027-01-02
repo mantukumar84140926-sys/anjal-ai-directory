@@ -24,7 +24,8 @@ const Go = lazy(() => import("@/pages/Go"));
 const Privacy = lazy(() => import("@/pages/Privacy"));
 const Terms = lazy(() => import("@/pages/Terms"));
 const PromptLibrary = lazy(() => import("@/pages/PromptLibrary"));
-const PromptDetail = lazy(() => import("@/pages/PromptDetail"));\nconst VideoTrendStudio = lazy(() => import("@/pages/VideoTrendStudio"));
+const PromptDetail = lazy(() => import("@/pages/PromptDetail"));
+const VideoTrendStudio = lazy(() => import("@/pages/VideoTrendStudio"));
 import { rankTools } from "@/lib/toolRanking";
 
 function Shell({ children }: { children: ReactNode }) {
