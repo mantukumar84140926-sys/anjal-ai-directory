@@ -60,15 +60,17 @@ function makeScenes(title: string, summary: string) {
         : count > 4
           ? "Develop the story and deepen the visual reveal"
           : "Escalation and visual development";
-    const action = isFirst
-      ? "Open with a striking establishing shot, then move smoothly to a medium shot of the central subject beginning one clear, visually surprising action. Make the first two seconds instantly understandable and visually engaging."
-      : isLast
-        ? "Deliver a memorable visual payoff that resolves the established action. Finish with a composition or movement that echoes the opening shot so the short can loop cleanly. Keep the final frame uncluttered and avoid unexplained objects."
-        : "Continue directly from the previous scene with no unexplained jump. Develop the same central action with a fresh but motivated camera angle, a readable focal point and a clear visual progression. End with a cue that leads naturally into the next scene.";
-    const continuity = isFirst
-      ? `End on a deliberate movement or composition that continues into Scene ${Math.min(2, count)}.`
-      : isLast
-        ? "Match the opening composition closely enough to support a seamless loop."
+    const action = count === 1
+      ? "Create one complete, self-contained visual moment: establish the subject immediately, show one clear surprising action, deliver a satisfying payoff, and finish with a composition that echoes the opening so the short can loop cleanly."
+      : isFirst
+        ? "Open with a striking establishing shot, then move smoothly to a medium shot of the central subject beginning one clear, visually surprising action. Make the first two seconds instantly understandable and visually engaging."
+        : isLast
+          ? "Deliver a memorable visual payoff that resolves the established action. Finish with a composition or movement that echoes the opening shot so the short can loop cleanly. Keep the final frame uncluttered and avoid unexplained objects."
+          : "Continue directly from the previous scene with no unexplained jump. Develop the same central action with a fresh but motivated camera angle, a readable focal point and a clear visual progression. End with a cue that leads naturally into the next scene.";
+    const continuity = count === 1 || isLast
+      ? "Match the opening composition closely enough to support a seamless loop."
+      : isFirst
+        ? `End on a deliberate movement or composition that continues into Scene ${part + 1}.`
         : `Carry the same subject, environment, motion direction and lighting into Scene ${part + 1}; make the final frame a natural starting reference.`;
     return {
       part, duration_seconds: 8, purpose,
@@ -129,11 +131,11 @@ Deno.serve(async (req: Request) => {
     const scenes = makeScenes(localization.title, localization.summary || pack.trend_summary);
     const quality = qualityCheck(localization.title, localization.summary, scenes);
     const instructions = {
-      target_length_seconds: 24,
-      scene_count: 3,
+      target_length_seconds: scenes.reduce((total, scene) => total + scene.duration_seconds, 0),
+      scene_count: scenes.length,
       recommended_workflow: "Generate each scene separately, use the previous scene's final frame as a visual reference, then assemble in a video editor.",
       reference_upload: "If the chosen generator supports image/video references, upload a creator-owned or properly licensed reference image. Do not upload assets you do not have rights to use.",
-      editing: "Trim each scene to its strongest continuous 8 seconds, use restrained transitions, balance audio, and export in 9:16 for Shorts/Reels unless another aspect ratio is selected.",
+      editing: `Use the ${scenes.length} scenes in order, keep each scene's ${scenes[0].duration_seconds}-second target unless the selected generator requires adjustment, use restrained transitions, balance audio, and export in 9:16 for Shorts/Reels unless another aspect ratio is selected.`,
       audio: "Use original audio or music with a licence that explicitly permits the intended use. No audio file is supplied by this draft builder.",
       language_note: localization.locale === "hi"
         ? "निर्देश हिन्दी में हैं; generation prompts English में रखे गए हैं ताकि अधिकतर video tools में आसानी से इस्तेमाल हो सकें।"
