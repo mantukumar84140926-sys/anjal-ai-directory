@@ -17,6 +17,7 @@ on:
       - "supabase/functions/_shared/push-security.*"
       - "supabase/migrations/**"
       - ".github/workflows/seo-autopilot-check.yml"
+      - ".github/workflows/video-trend-daily-research.yml"
   push:
     branches:
       - main
