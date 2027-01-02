@@ -20,3 +20,14 @@ POST with header `x-video-trend-secret`. The body is not used. The function sear
 - The score is an early-signal heuristic based on recency, community points/comments and query overlap. It is not a verified virality metric.
 - This worker does not translate, generate media, verify licences, or publish.
 - It is not scheduled automatically yet. A scheduler must be configured only after the migration and function are separately reviewed and deployed.
+
+## Daily orchestration
+A guarded GitHub Actions workflow is included at `.github/workflows/video-trend-daily-research.yml`. It is scheduled for 10:00 Asia/Kolkata and can also be manually dispatched.
+
+The workflow safely skips if either GitHub Actions repository secret is missing:
+- `SUPABASE_URL`
+- `VIDEO_TREND_CRON_SECRET`
+
+For an actual run, both Edge Functions must first be deployed and the database migration applied. Configure `VIDEO_TREND_CRON_SECRET` as a private Edge Function secret in Supabase and as a GitHub Actions repository secret with the same value. Configure `SUPABASE_URL` only as a GitHub Actions repository secret; `SUPABASE_SERVICE_ROLE_KEY` belongs only in Supabase Edge Function secrets and must never be copied into GitHub Actions.
+
+GitHub scheduled workflows run from the repository's default branch. This schedule will therefore become active only after the workflow is merged to the default branch. Until private secrets and deployed workers exist, the workflow is inert and does not publish anything.
