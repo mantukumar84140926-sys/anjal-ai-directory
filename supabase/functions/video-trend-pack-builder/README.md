@@ -1,6 +1,6 @@
 # AI Video Trend Studio — draft pack builder
 
-This private worker converts an already-intaked trend draft into a structured three-scene prompt pack. It is additive and does not publish or expose draft content.
+This private worker converts an already-intaked trend draft into a structured adaptive scene-wise prompt pack. It is additive and does not publish or expose draft content.
 
 ## Required secrets
 - `SUPABASE_URL`
@@ -16,7 +16,7 @@ POST to the deployed function with header `x-video-trend-secret` and JSON body:
 
 ## What it does
 - Loads one existing draft/review pack and its saved localizations.
-- Creates three 8-second scene prompts with continuity notes and loop-friendly ending.
+- Creates an adaptive sequence of 1–30 scene prompts (8 seconds each), using explicit duration when present and brief cues/length otherwise. Short ideas can receive 1–2 scenes; ordinary social concepts 3–5; cinematic or narrative concepts more. Every scene includes continuity guidance, and the final scene has a loop-friendly ending.
 - Stores structured scene prompts and editing/reference/audio instructions.
 - Runs deterministic structural checks and stores a draft quality score.
 - Keeps all localizations in draft status and never changes the parent pack to published.
