@@ -26,11 +26,17 @@ type AlgoliaHit = {
   created_at_i?: number;
 };
 
-const clean = (value: string, max: number) =>
-  value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&#39;/g, "'")
-    .replace(/&quot;/gi, '"').replace(/[\u0000-\u001f\u007f]/g, " ")
+const clean = (value: string, max: number) => {
+  // Decode each entity in one pass so decoded text is never decoded a second time.
+  const entities: Record<string, string> = {
+    "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">",
+    "&#39;": "'", "&quot;": '"',
+  };
+  return value.replace(/<[^>]*>/g, " ")
+    .replace(/&(?:nbsp|amp|lt|gt|#39|quot);/gi, (entity) => entities[entity.toLowerCase()] ?? entity)
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
     .replace(/\s+/g, " ").trim().slice(0, max);
+};
 
 async function digest(value: string) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
