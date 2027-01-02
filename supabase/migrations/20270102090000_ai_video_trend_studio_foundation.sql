@@ -6,6 +6,9 @@ create table if not exists public.video_trend_packs (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique,
   source_url text,
+  source_provider text,
+  source_metadata jsonb not null default '{}'::jsonb check (jsonb_typeof(source_metadata) = 'object'),
+  research_score integer check (research_score between 0 and 1000),
   trend_summary text not null,
   content_hash text not null unique,
   status text not null default 'draft'
